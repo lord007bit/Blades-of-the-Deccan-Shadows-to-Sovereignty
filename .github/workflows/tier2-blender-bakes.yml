@@ -61,9 +61,9 @@ jobs:
             echo "::error::Blender archive extraction failed: $tar_output" >&2
             exit 1
           fi
-          blender_bin=$(find /tmp -maxdepth 3 -type f -name blender -print -quit)
-          if [ -z "$blender_bin" ]; then
-            echo '::error::Blender executable not found after extraction' >&2
+          blender_bin='/tmp/blender-4.5.0-linux-x64/blender'
+          if [ ! -x "$blender_bin" ]; then
+            echo "::error::Blender executable not found or not executable at $blender_bin" >&2
             exit 1
           fi
           echo "Blender executable: $blender_bin"
