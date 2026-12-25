@@ -47,6 +47,29 @@ jobs:
           godot --version
       - name: Restore solution
         run: dotnet restore BladesOfTheDeccan.sln
+      - name: Inspect GodotSharp 4.8 physics metadata
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          xml=$(find "$HOME/.nuget/packages" -type f -iname '*godotsharp*' -name 'GodotSharp.xml' -print -quit || true)
+          if [ -z "$xml" ]; then
+            echo "::error::GodotSharp.xml was not found in the restored NuGet packages" >&2
+            find "$HOME/.nuget/packages" -maxdepth 4 -iname '*godot*' -print | head -80 >&2
+            exit 1
+          fi
+          echo "GodotSharp XML: $xml"
+          for method in IntersectRayInto IntersectPointInto IntersectShapeInto CastMotionInto CollideShapeInto GetRestInfoInto; do
+            if ! grep -q "PhysicsDirectSpaceState3D\.$method" "$xml"; then
+              echo "::error::Missing GodotSharp 4.8 physics signature: $method" >&2
+              exit 1
+            fi
+          done
+          grep -E 'PhysicsDirectSpaceState3D\.(IntersectRayInto|IntersectPointInto|IntersectShapeInto|CastMotionInto|CollideShapeInto|GetRestInfoInto)' "$xml" > artifacts/godotsharp-physics-signatures.txt
+          cat artifacts/godotsharp-physics-signatures.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godotsharp-physics-signatures
+          path: artifacts/godotsharp-physics-signatures.txt
       - name: Verify formatting
         run: dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
       - name: Build Release with warnings as errors
