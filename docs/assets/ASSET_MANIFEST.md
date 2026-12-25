@@ -10,3 +10,5 @@ Human-approved Mixamo and commercial runtime exports are permitted by the Wave 1
 | --- | --- | --- | --- | --- |
 | assets/textures/basalt/volcanic_rock_tiles_diff_2k.jpg | https://polyhaven.com/a/volcanic_rock_tiles | CC0 | autonomous Tier 1 CC0 fetch | volcanic_rock_tiles texture 2k jpg |
 | assets/sky/qwantani_noon_puresky_1k.hdr | https://polyhaven.com/a/qwantani_noon_puresky | CC0 | autonomous Tier 1 CC0 fetch | qwantani_noon_puresky hdri 1k hdr |
+| assets/fonts/NotoSansDevanagari-Regular.ttf | https://github.com/notofonts/devanagari/releases/download/NotoSansDevanagari-v2.007/NotoSansDevanagari-v2.007.zip | OFL-1.1 | autonomous Tier 1 font fetch | Noto Sans Devanagari regular from NotoSansDevanagari-v2.007 |
+| assets/fonts/OFL.txt | https://raw.githubusercontent.com/notofonts/devanagari/main/OFL.txt | OFL-1.1 | autonomous Tier 1 font fetch | Upstream SIL Open Font License text |
