@@ -83,7 +83,7 @@ public static class DataResourceMapper
     private static CombatDirection ParseDirection(string value)
     {
         if (Enum.TryParse(value, true, out CombatDirection direction)
-            && Enum.IsDefined(typeof(CombatDirection), direction))
+            && Enum.IsDefined(direction))
         {
             return direction;
         }
