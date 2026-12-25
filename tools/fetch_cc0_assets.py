@@ -28,6 +28,7 @@ NOTO_ZIP_URL = (
     f"{NOTO_RELEASE}/{NOTO_RELEASE}.zip"
 )
 NOTO_OFL_URL = "https://raw.githubusercontent.com/notofonts/devanagari/main/OFL.txt"
+NOTO_FONT_MEMBER = "NotoSansDevanagari/full/ttf/NotoSansDevanagari-Regular.ttf"
 
 
 def download(url: str, destination: Path) -> None:
@@ -68,9 +69,7 @@ def fetch_devanagari_font(repo_root: Path, output_value: str, license_value: str
         download(NOTO_ZIP_URL, archive_path)
         with zipfile.ZipFile(archive_path) as archive:
             font_members = [
-                info
-                for info in archive.infolist()
-                if PurePosixPath(info.filename).name == "NotoSansDevanagari-Regular.ttf"
+                info for info in archive.infolist() if info.filename == NOTO_FONT_MEMBER
             ]
             if len(font_members) != 1:
                 ttf_members = [
@@ -79,8 +78,8 @@ def fetch_devanagari_font(repo_root: Path, output_value: str, license_value: str
                     if info.filename.lower().endswith(".ttf")
                 ]
                 raise RuntimeError(
-                    "The pinned Noto release did not contain exactly one "
-                    "NotoSansDevanagari-Regular.ttf; refusing an unversioned fallback. "
+                    f"The pinned Noto release did not contain exactly one {NOTO_FONT_MEMBER}; "
+                    "refusing an unversioned fallback. "
                     f"TTF members: {', '.join(ttf_members) or 'none'}"
                 )
             _copy_zip_member(archive, font_members[0].filename, output)
