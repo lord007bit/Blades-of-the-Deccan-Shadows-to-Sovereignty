@@ -57,7 +57,10 @@ jobs:
             exit 1
           fi
           echo 'Extracting Blender archive'
-          tar -xJf /tmp/blender.tar.xz -C /tmp
+          if ! tar_output=$(tar -xJf /tmp/blender.tar.xz -C /tmp 2>&1); then
+            echo "::error::Blender archive extraction failed: $tar_output" >&2
+            exit 1
+          fi
           blender_bin=$(find /tmp -maxdepth 3 -type f -name blender -print -quit)
           if [ -z "$blender_bin" ]; then
             echo '::error::Blender executable not found after extraction' >&2
