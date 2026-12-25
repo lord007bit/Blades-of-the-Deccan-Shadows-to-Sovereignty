@@ -47,6 +47,50 @@ jobs:
           godot --version
       - name: Restore solution
         run: dotnet restore BladesOfTheDeccan.sln
+      - name: Stage canonical runtime assets
+        run: python3 tools/sync_game_assets.py --repo-root .
+      - name: Inspect GodotSharp 4.8 physics metadata
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          xml=$(find "$HOME/.nuget/packages/godotsharp/4.8.0" -type f -name 'GodotSharp.xml' -print -quit 2>/dev/null || true)
+          if [ -z "$xml" ]; then
+            echo "::error::GodotSharp 4.8.0 XML was not found in the restored NuGet packages" >&2
+            find "$HOME/.nuget/packages" -maxdepth 4 -iname '*godot*' -print | head -80 >&2
+            exit 1
+          fi
+          echo "GodotSharp XML: $xml"
+          python3 - "$xml" > artifacts/godotsharp-physics-signatures.txt <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          methods = (
+              "IntersectRayInto",
+              "IntersectPointInto",
+              "IntersectShapeInto",
+              "CastMotionInto",
+              "CollideShapeInto",
+              "GetRestInfoInto",
+          )
+          prefixes = {
+              method: f"M:Godot.PhysicsDirectSpaceState3D.{method}("
+              for method in methods
+          }
+          found = {method: [] for method in methods}
+          for member in ET.parse(sys.argv[1]).getroot().iter("member"):
+              name = member.attrib.get("name", "")
+              for method, prefix in prefixes.items():
+                  if name.startswith(prefix):
+                      found[method].append(name)
+          missing = [method for method in methods if not found[method]]
+          if missing:
+              print(f"Missing GodotSharp 4.8 physics signatures: {missing}", file=sys.stderr)
+              raise SystemExit(1)
+          for method in methods:
+              for name in sorted(found[method]):
+                  print(name)
+          PY
+          cat artifacts/godotsharp-physics-signatures.txt
       - name: Verify formatting
         run: dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
       - name: Build Release with warnings as errors

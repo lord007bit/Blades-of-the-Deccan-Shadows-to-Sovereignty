@@ -11,6 +11,9 @@ TestResults/
 .godot/
 .hotswap/
 
+# Generated runtime copies of the canonical root assets (staged by CI/export)
+/src/BladesOfTheDeccan.Game/assets/
+
 # Heavy authoring sources and human-supplied raw inputs
 incoming/
 assets/raw_mixamo/
