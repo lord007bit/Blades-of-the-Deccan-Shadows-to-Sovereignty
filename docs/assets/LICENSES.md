@@ -11,3 +11,13 @@ This register records the license terms associated with manifest entries. Add th
 | OFL-1.1 | https://openfontlicense.org/ | Noto fonts; retain the upstream OFL.txt with the font. |
 | Mixamo (human-approved) | Human approval record | Lean runtime export only; raw Mixamo inputs stay in `incoming/`. |
 | Commercial (human-approved) | Human approval record | Lean runtime export only; user retains repository/licensing compliance. |
+
+## Wave 1B verified assets
+
+| License | Asset path | Verification |
+| --- | --- | --- |
+| CC0 | `assets/textures/basalt/volcanic_rock_tiles_diff_2k.jpg` | Poly Haven MD5 `6ff2a89f363b6e8b42a984dc01a04244` matched. |
+| CC0 | `assets/sky/qwantani_noon_puresky_1k.hdr` | Poly Haven MD5 `ecd559633c4a70e069ab3bdd2e9a58f8` matched. |
+| OFL-1.1 | `assets/fonts/NotoSansDevanagari-Regular.ttf` | Pinned v2.007 full/ttf member; valid SFNT signature. |
+| OFL-1.1 | `assets/fonts/OFL.txt` | Upstream license text from the pinned v2.007 tag. |
+| Self-authored | `assets/blockout/wave1a_blockout_smoke.glb` | Blender 4.5.0 headless smoke; valid glTF 2.0 output. |

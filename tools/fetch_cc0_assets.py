@@ -27,7 +27,10 @@ NOTO_ZIP_URL = (
     "https://github.com/notofonts/devanagari/releases/download/"
     f"{NOTO_RELEASE}/{NOTO_RELEASE}.zip"
 )
-NOTO_OFL_URL = "https://raw.githubusercontent.com/notofonts/devanagari/main/OFL.txt"
+NOTO_OFL_URL = (
+    "https://raw.githubusercontent.com/notofonts/devanagari/"
+    f"{NOTO_RELEASE}/OFL.txt"
+)
 NOTO_FONT_MEMBER = "NotoSansDevanagari/full/ttf/NotoSansDevanagari-Regular.ttf"
 
 
