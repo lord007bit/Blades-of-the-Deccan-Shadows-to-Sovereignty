@@ -1,7 +1,5 @@
 namespace BladesOfTheDeccan.Core.Save;
 
-using System;
-
 /// <summary>Semantic version shell for versioned JSON save data.</summary>
 /// <param name="Major">Breaking save-format version.</param>
 /// <param name="Minor">Backward-compatible save-format version.</param>
@@ -17,38 +15,4 @@ public readonly record struct SaveVersion(int Major, int Minor, int Patch)
     public bool IsCompatibleWith(SaveVersion target) =>
         Major == target.Major
         && (Minor < target.Minor || (Minor == target.Minor && Patch <= target.Patch));
-}
-
-/// <summary>Immutable envelope shell for a version and its JSON payload.</summary>
-public sealed record SaveEnvelope
-{
-    /// <summary>Creates a save envelope.</summary>
-    /// <param name="version">Save-format version.</param>
-    /// <param name="payloadJson">JSON payload text.</param>
-    public SaveEnvelope(SaveVersion version, string payloadJson)
-    {
-        Version = version;
-        PayloadJson = payloadJson ?? throw new ArgumentNullException(nameof(payloadJson));
-    }
-
-    /// <summary>Gets the save-format version.</summary>
-    public SaveVersion Version { get; }
-
-    /// <summary>Gets the JSON payload text.</summary>
-    public string PayloadJson { get; }
-}
-
-/// <summary>Contract for a future save-format migration adapter.</summary>
-public interface ISaveMigrator
-{
-    /// <summary>Gets the source save version accepted by the migrator.</summary>
-    SaveVersion SourceVersion { get; }
-
-    /// <summary>Gets the target save version produced by the migrator.</summary>
-    SaveVersion TargetVersion { get; }
-
-    /// <summary>Migrates a JSON payload between save versions.</summary>
-    /// <param name="payloadJson">Source JSON payload.</param>
-    /// <returns>Migrated JSON payload.</returns>
-    string Migrate(string payloadJson);
 }

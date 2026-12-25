@@ -2,14 +2,6 @@ namespace BladesOfTheDeccan.Game.Rendering;
 
 using Godot;
 
-public enum GraphicsQuality
-{
-    Low,
-    Medium,
-    High,
-    Ultra,
-}
-
 public partial class GraphicsPresetController : Node
 {
     [Export]
