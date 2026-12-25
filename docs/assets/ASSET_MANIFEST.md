@@ -1,0 +1,10 @@
+# Asset Manifest
+
+Every committed file under `assets/` must have one row below, except Godot metadata (`.uid`, `.import`, and `.gdignore`). Paths are repository-relative and use forward slashes.
+
+The validator enforces a 10 MB default per tracked file, a 32 MB maximum for `assets/baked/**/*.exr` (20 MB target), and the 2 GB total repository cap. Raw inputs belong in gitignored `incoming/`; do not commit `.blend`, `.fbx`, `.psd`, TIFF, or uncompressed WAV sources.
+
+Human-approved Mixamo and commercial runtime exports are permitted by the Wave 1A Asset Commit Policy Override. They still require source, license, and explicit human-approval metadata; raw Mixamo/commercial inputs remain outside Git.
+
+| Path | Source | License | Approval | Notes |
+| --- | --- | --- | --- | --- |

@@ -1,0 +1,38 @@
+# .NET and IDE output
+[Bb]in/
+[Oo]bj/
+.vs/
+.vscode/
+*.user
+*.suo
+TestResults/
+
+# Godot editor/import output
+.godot/
+.hotswap/
+
+# Heavy authoring sources and human-supplied raw inputs
+incoming/
+assets/raw_mixamo/
+assets/source_blend/
+*.blend
+*.blend1
+*.fbx
+*.psd
+*.tif
+*.tiff
+*.wav
+
+# Baked runtime EXR outputs are the only tracked EXR files.
+*.exr
+!assets/baked/**/*.exr
+
+# Python and local tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.nuget/
+
+# CI/export artifacts
+artifacts/
+*.zip

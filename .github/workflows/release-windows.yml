@@ -1,0 +1,72 @@
+name: Windows Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      wave:
+        description: Completed wave number (run only after its playtest stop-gate is ready)
+        required: true
+        type: choice
+        options: ['1', '2', '3', '4', '5', '6', '7']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+
+jobs:
+  export-windows:
+    name: Export Wave ${{ inputs.wave }} Windows x64 Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: global.json
+          use-dotnet: true
+          include-templates: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore and validate
+        run: |
+          dotnet restore BladesOfTheDeccan.sln
+          python3 tools/validate_docs_and_manifest.py --repo-root .
+      - name: Verify formatting and Release tests
+        run: |
+          dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
+          dotnet build BladesOfTheDeccan.sln -c Release --no-restore
+          dotnet test tests/BladesOfTheDeccan.Core.Tests/BladesOfTheDeccan.Core.Tests.csproj -c Release --no-build --no-restore
+      - name: Build Godot Debug smoke assembly
+        run: dotnet build src/BladesOfTheDeccan.Game/BladesOfTheDeccan.Game.csproj -c Debug --no-restore
+      - name: Run SceneTree smoke tests
+        run: godot --headless --path src/BladesOfTheDeccan.Game --run-tests --quit-on-finish
+      - name: Build and export Windows Release
+        env:
+          WAVE: ${{ inputs.wave }}
+        run: |
+          set -euo pipefail
+          release_dir="$GITHUB_WORKSPACE/artifacts/wave-$WAVE"
+          mkdir -p "$release_dir"
+          dotnet build src/BladesOfTheDeccan.Game/BladesOfTheDeccan.Game.csproj -c ExportRelease --no-restore
+          godot --headless --path src/BladesOfTheDeccan.Game --export-release "Windows Desktop" "$release_dir/BladesOfTheDeccan-Wave$WAVE-win64.exe"
+          (
+            cd "$release_dir"
+            zip -r "../BladesOfTheDeccan-Wave$WAVE-win64.zip" .
+          )
+          archive="$GITHUB_WORKSPACE/artifacts/BladesOfTheDeccan-Wave$WAVE-win64.zip"
+          if unzip -Z1 "$archive" | grep -E '\.gd$'; then
+            echo 'ERROR: GDScript found in the Windows export' >&2
+            exit 1
+          fi
+          echo "Windows Release archive: $archive"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BladesOfTheDeccan-Wave${{ inputs.wave }}-win64
+          path: artifacts/BladesOfTheDeccan-Wave${{ inputs.wave }}-win64.zip
+          if-no-files-found: error

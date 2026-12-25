@@ -1,0 +1,84 @@
+name: Tier 1 Asset Fetch
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Asset operation
+        required: true
+        type: choice
+        options: [devanagari-font, polyhaven-hdri, polyhaven-texture]
+      asset_id:
+        description: Poly Haven asset ID (not used for the Noto font)
+        required: false
+        type: string
+      map:
+        description: Poly Haven texture map name, for example Diffuse or nor_gl
+        required: false
+        type: string
+      resolution:
+        description: Maximum texture/HDRI resolution
+        required: true
+        type: choice
+        options: ['1k', '2k']
+      output:
+        description: Repository-relative assets/ output path; required for Poly Haven
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    name: Fetch and commit lean Tier 1 output
+    runs-on: ubuntu-latest
+    env:
+      TASK: ${{ inputs.task }}
+      ASSET_ID: ${{ inputs.asset_id }}
+      MAP: ${{ inputs.map }}
+      RESOLUTION: ${{ inputs.resolution }}
+      OUTPUT: ${{ inputs.output }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch asset and record provenance
+        run: |
+          set -euo pipefail
+          if [ "$TASK" = "devanagari-font" ]; then
+            font_args=()
+            if [ -n "$OUTPUT" ]; then
+              font_args+=(--output "$OUTPUT")
+            fi
+            python3 tools/fetch_cc0_assets.py devanagari-font "${font_args[@]}"
+          else
+            if [ -z "$ASSET_ID" ] || [ -z "$OUTPUT" ]; then
+              echo 'Poly Haven tasks require asset_id and output' >&2
+              exit 2
+            fi
+            kind=hdri
+            if [ "$TASK" = "polyhaven-texture" ]; then
+              kind=texture
+            fi
+            args=(--asset-id "$ASSET_ID" --kind "$kind" --resolution "$RESOLUTION" --output "$OUTPUT")
+            if [ -n "$MAP" ]; then
+              args+=(--map "$MAP")
+            fi
+            python3 tools/fetch_cc0_assets.py polyhaven "${args[@]}"
+          fi
+          git add assets docs/assets/ASSET_MANIFEST.md docs/assets/LICENSES.md
+      - name: Validate fetched outputs
+        run: python3 tools/validate_docs_and_manifest.py --repo-root .
+      - name: Commit and push lean outputs
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then
+            echo 'No asset changes to commit'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: fetch Tier 1 runtime assets'
+          git push origin "HEAD:${GITHUB_REF_NAME}"

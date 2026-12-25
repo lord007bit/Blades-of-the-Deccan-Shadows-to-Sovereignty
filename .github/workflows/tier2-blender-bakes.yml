@@ -1,0 +1,88 @@
+name: Tier 2 Blender Bakes
+
+on:
+  workflow_dispatch:
+    inputs:
+      recipe:
+        description: Repository-relative headless Blender Python recipe
+        required: true
+        type: string
+        default: tools/blender_smoke.py
+      output:
+        description: Output GLB/EXR path; use assets/ when committing
+        required: true
+        type: string
+        default: artifacts/blender-smoke.glb
+      commit_output:
+        description: Commit the lean output and its self-authored provenance
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  bake:
+    name: Blender 4.5.0 headless bake
+    runs-on: ubuntu-latest
+    env:
+      RECIPE: ${{ inputs.recipe }}
+      OUTPUT: ${{ inputs.output }}
+      COMMIT_OUTPUT: ${{ inputs.commit_output }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download and verify Blender 4.5.0 LTS
+        run: |
+          set -euo pipefail
+          base='https://download.blender.org/release/Blender4.5/blender-4.5.0-linux-x64.tar.xz'
+          curl -fL "$base" -o /tmp/blender.tar.xz
+          curl -fL "$base.sha256" -o /tmp/blender.tar.xz.sha256
+          expected=$(awk '{print $1}' /tmp/blender.tar.xz.sha256)
+          actual=$(sha256sum /tmp/blender.tar.xz | awk '{print $1}')
+          if [ "$expected" != "$actual" ]; then
+            echo 'Blender archive checksum mismatch' >&2
+            exit 1
+          fi
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          blender_bin=$(find /tmp -maxdepth 3 -type f -name blender -print -quit)
+          if [ -z "$blender_bin" ]; then
+            echo 'Blender executable not found after extraction' >&2
+            exit 1
+          fi
+          echo "BLENDER_BIN=$blender_bin" >> "$GITHUB_ENV"
+          "$blender_bin" --version
+      - name: Run headless Blender recipe
+        run: |
+          set -euo pipefail
+          if [ ! -f "$RECIPE" ]; then
+            echo "Recipe not found: $RECIPE" >&2
+            exit 2
+          fi
+          mkdir -p "$(dirname "$OUTPUT")"
+          "$BLENDER_BIN" --background --python "$RECIPE" -- --output "$OUTPUT"
+          if [ "$COMMIT_OUTPUT" = "true" ]; then
+            case "$OUTPUT" in
+              assets/*) ;;
+              *) echo 'Committed outputs must be under assets/' >&2; exit 2 ;;
+            esac
+            python3 tools/record_asset.py --path "$OUTPUT" --source "Headless Blender 4.5.0 recipe: $RECIPE" --license 'Self-authored' --approval 'autonomous Tier 2 procedural bake' --notes 'Lean runtime output; raw authoring inputs remain gitignored'
+            git add "$OUTPUT" docs/assets/ASSET_MANIFEST.md docs/assets/LICENSES.md
+          fi
+      - name: Validate output and repository policy
+        run: python3 tools/validate_docs_and_manifest.py --repo-root .
+      - name: Commit and push lean bake output
+        if: inputs.commit_output
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then
+            echo 'No bake changes to commit'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: bake Tier 2 runtime assets'
+          git push origin "HEAD:${GITHUB_REF_NAME}"

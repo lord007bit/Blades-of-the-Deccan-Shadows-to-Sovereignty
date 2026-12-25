@@ -1,0 +1,16 @@
+<Project Sdk="Godot.NET.Sdk">
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <RootNamespace>BladesOfTheDeccan.Game</RootNamespace>
+    <DefaultItemExcludes Condition="'$(Configuration)' == 'Release' Or '$(Configuration)' == 'ExportRelease'">$(DefaultItemExcludes);test/**/*</DefaultItemExcludes>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BladesOfTheDeccan.Core/BladesOfTheDeccan.Core.csproj" />
+    <!-- Directly pin the bindings so GoDotTest cannot downgrade them transitively. -->
+    <PackageReference Include="GodotSharp" Version="4.8.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' != 'Release' And '$(Configuration)' != 'ExportRelease'">
+    <PackageReference Include="Chickensoft.GoDotTest" Version="2.0.54" />
+  </ItemGroup>
+</Project>
