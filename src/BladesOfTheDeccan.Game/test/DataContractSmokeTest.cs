@@ -25,13 +25,16 @@ public sealed class DataContractSmokeTest : TestClass
         AttackMoveContract contract = DataResourceMapper.ToContract(resource);
         if (contract.Direction != CombatDirection.Overhead)
         {
-            throw new InvalidOperationException("Attack direction mapping failed.");
+            throw new InvalidOperationException(
+                $"Attack direction mapping failed in {TestScene.Name}."
+            );
         }
     }
 
     [Test]
     public void MissionResourcesCoverAllTenChapters()
     {
+        string testSceneName = TestScene.Name;
         string[] paths =
         {
             "res://Data/Resources/mission_ch01_torna_rajgad.tres",
@@ -51,13 +54,17 @@ public sealed class DataContractSmokeTest : TestClass
             string path = paths[index];
             if (!ResourceLoader.Exists(path))
             {
-                throw new InvalidOperationException($"Missing mission resource: {path}");
+                throw new InvalidOperationException(
+                    $"Missing mission resource {path} in {testSceneName}."
+                );
             }
 
             MissionManifest? manifest = GD.Load<MissionManifest>(path);
             if (manifest is null || manifest.ChapterNumber != index + 1)
             {
-                throw new InvalidOperationException($"Invalid mission resource: {path}");
+                throw new InvalidOperationException(
+                    $"Invalid mission resource {path} in {testSceneName}."
+                );
             }
         }
     }
