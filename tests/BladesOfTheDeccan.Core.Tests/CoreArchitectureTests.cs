@@ -12,7 +12,7 @@ public sealed class CoreArchitectureTests
 
         Assert.DoesNotContain(
             assembly.GetReferencedAssemblies(),
-            reference => reference.Name == "GodotSharp"
-        );
+            reference => string.Equals(reference.Name, "GodotSharp"
+, System.StringComparison.Ordinal));
     }
 }
