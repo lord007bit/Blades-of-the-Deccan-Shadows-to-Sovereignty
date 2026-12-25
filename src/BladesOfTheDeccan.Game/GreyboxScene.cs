@@ -10,6 +10,20 @@ public partial class GreyboxScene : Node3D
 {
     public override void _Ready()
     {
+        BuildFloor();
+        BuildPlayer();
+        BuildProp();
+        BuildEnvironment();
+        BuildCameraAndLight();
+        BuildUi();
+
+        // Telemetry is intentionally not DEBUG-gated: F3 remains available in Release.
+        AddChild(new GraphicsPresetController { Name = "GraphicsPresetController" });
+        AddChild(new F3TelemetryOverlay { Name = "F3TelemetryOverlay" });
+    }
+
+    private void BuildFloor()
+    {
         Texture2D basaltTexture = GD.Load<Texture2D>(
             "res://assets/textures/basalt/volcanic_rock_tiles_diff_2k.jpg"
         ) ?? throw new InvalidOperationException("Unable to load the 2K basalt floor texture.");
@@ -18,23 +32,27 @@ public partial class GreyboxScene : Node3D
             AlbedoTexture = basaltTexture,
             Uv1Scale = new Vector3(4.0f, 4.0f, 1.0f),
         };
-        var ground = new MeshInstance3D
+        AddChild(new MeshInstance3D
         {
             Name = "Ground",
             Mesh = new BoxMesh { Size = new Vector3(12.0f, 0.2f, 12.0f) },
             Position = new Vector3(0.0f, -0.1f, 0.0f),
             MaterialOverride = basaltMaterial,
-        };
-        AddChild(ground);
+        });
+    }
 
-        var player = new MeshInstance3D
+    private void BuildPlayer()
+    {
+        AddChild(new MeshInstance3D
         {
             Name = "PlayerBlockout",
             Mesh = new CapsuleMesh { Radius = 0.35f, Height = 1.8f },
             Position = new Vector3(0.0f, 0.9f, 0.0f),
-        };
-        AddChild(player);
+        });
+    }
 
+    private void BuildProp()
+    {
         PackedScene propScene = GD.Load<PackedScene>(
             "res://assets/blockout/wave1a_blockout_smoke.glb"
         ) ?? throw new InvalidOperationException("Unable to load the Wave 1A GLB prop.");
@@ -48,7 +66,10 @@ public partial class GreyboxScene : Node3D
         prop.Position = new Vector3(2.0f, 0.5f, 0.0f);
         prop.Scale = new Vector3(0.5f, 0.5f, 0.5f);
         AddChild(prop);
+    }
 
+    private void BuildEnvironment()
+    {
         Texture2D skyTexture = GD.Load<Texture2D>(
             "res://assets/sky/qwantani_noon_puresky_1k.hdr"
         ) ?? throw new InvalidOperationException("Unable to load the 1K sky HDRI.");
@@ -64,7 +85,10 @@ public partial class GreyboxScene : Node3D
             Name = "WorldEnvironment",
             Environment = environment,
         });
+    }
 
+    private void BuildCameraAndLight()
+    {
         var camera = new Camera3D
         {
             Name = "GreyboxCamera",
@@ -73,14 +97,15 @@ public partial class GreyboxScene : Node3D
         };
         AddChild(camera);
         camera.LookAt(new Vector3(0.0f, 0.8f, 0.0f));
-
-        var light = new DirectionalLight3D
+        AddChild(new DirectionalLight3D
         {
             Name = "GreyboxSun",
             RotationDegrees = new Vector3(-50.0f, -30.0f, 0.0f),
-        };
-        AddChild(light);
+        });
+    }
 
+    private void BuildUi()
+    {
         FontFile font = GD.Load<FontFile>(
             "res://assets/fonts/NotoSansDevanagari-Regular.ttf"
         ) ?? throw new InvalidOperationException("Unable to load the Noto Devanagari font.");
@@ -96,10 +121,6 @@ public partial class GreyboxScene : Node3D
         marathiLabel.AddThemeFontSizeOverride("font_size", 24);
         ui.AddChild(marathiLabel);
         AddChild(ui);
-
-        // Telemetry is intentionally not DEBUG-gated: F3 remains available in Release.
-        AddChild(new GraphicsPresetController { Name = "GraphicsPresetController" });
-        AddChild(new F3TelemetryOverlay { Name = "F3TelemetryOverlay" });
     }
 
     public override void _UnhandledInput(InputEvent @event)
