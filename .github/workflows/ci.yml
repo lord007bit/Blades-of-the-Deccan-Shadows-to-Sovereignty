@@ -47,32 +47,50 @@ jobs:
           godot --version
       - name: Restore solution
         run: dotnet restore BladesOfTheDeccan.sln
+      - name: Stage canonical runtime assets
+        run: python3 tools/sync_game_assets.py --repo-root .
       - name: Inspect GodotSharp 4.8 physics metadata
         run: |
           set -euo pipefail
           mkdir -p artifacts
-          xml=$(find "$HOME/.nuget/packages" -type f -iname '*godotsharp*' -name 'GodotSharp.xml' -print -quit || true)
+          xml=$(find "$HOME/.nuget/packages/godotsharp/4.8.0" -type f -name 'GodotSharp.xml' -print -quit 2>/dev/null || true)
           if [ -z "$xml" ]; then
-            echo "::error::GodotSharp.xml was not found in the restored NuGet packages" >&2
+            echo "::error::GodotSharp 4.8.0 XML was not found in the restored NuGet packages" >&2
             find "$HOME/.nuget/packages" -maxdepth 4 -iname '*godot*' -print | head -80 >&2
             exit 1
           fi
           echo "GodotSharp XML: $xml"
-          for method in IntersectRayInto IntersectPointInto IntersectShapeInto CastMotionInto CollideShapeInto GetRestInfoInto; do
-            if ! grep -q "PhysicsDirectSpaceState3D\.$method" "$xml"; then
-              echo "::error::Missing GodotSharp 4.8 physics signature: $method" >&2
-              exit 1
-            fi
-          done
-          grep -E 'PhysicsDirectSpaceState3D\.(IntersectRayInto|IntersectPointInto|IntersectShapeInto|CastMotionInto|CollideShapeInto|GetRestInfoInto)' "$xml" > artifacts/godotsharp-physics-signatures.txt
+          python3 - "$xml" > artifacts/godotsharp-physics-signatures.txt <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          methods = (
+              "IntersectRayInto",
+              "IntersectPointInto",
+              "IntersectShapeInto",
+              "CastMotionInto",
+              "CollideShapeInto",
+              "GetRestInfoInto",
+          )
+          prefixes = {
+              method: f"M:Godot.PhysicsDirectSpaceState3D.{method}("
+              for method in methods
+          }
+          found = {method: [] for method in methods}
+          for member in ET.parse(sys.argv[1]).getroot().iter("member"):
+              name = member.attrib.get("name", "")
+              for method, prefix in prefixes.items():
+                  if name.startswith(prefix):
+                      found[method].append(name)
+          missing = [method for method in methods if not found[method]]
+          if missing:
+              print(f"Missing GodotSharp 4.8 physics signatures: {missing}", file=sys.stderr)
+              raise SystemExit(1)
+          for method in methods:
+              for name in sorted(found[method]):
+                  print(name)
+          PY
           cat artifacts/godotsharp-physics-signatures.txt
-          while IFS= read -r signature; do
-            echo "::notice title=GodotSharp 4.8 physics signature::$signature"
-          done < artifacts/godotsharp-physics-signatures.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: godotsharp-physics-signatures
-          path: artifacts/godotsharp-physics-signatures.txt
       - name: Verify formatting
         run: dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
       - name: Build Release with warnings as errors
