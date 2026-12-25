@@ -2,7 +2,7 @@
 
 - **Status:** Accepted & Verified
 - **Date:** 2026-12-25
-- **API evidence:** Restored GodotSharp 4.8.0 XML metadata in CI run `51816510438`; reusable ray/shape smoke test in run `51816686260`.
+- **API evidence:** Restored GodotSharp 4.8.0 XML metadata and the reflection/disposal smoke test in CI run `51817603421` (commit `759691a`).
 
 ## Context
 
@@ -31,7 +31,7 @@ The corresponding result types are `PhysicsIntersectPointResult3D`, `PhysicsInte
 2. Create query/result/shape wrappers on the main thread and dispose caller-owned wrappers deterministically with `using` declarations or `IDisposable.Dispose`. Do not dispose the engine-owned `PhysicsDirectSpaceState3D` or `World3D`.
 3. Keep exclusion collections and other query state stable unless they change; do not rebuild them every physics frame.
 4. Keep Core math and simulation independent of GodotSharp, and keep all Godot node mutation on the main thread.
-5. The locked reusable pattern is exercised by `Game/test/PhysicsQuerySmokeTest.cs`, which calls both `IntersectRayInto` and `IntersectShapeInto` with `using`-scoped wrappers and compiles with warnings treated as errors.
+5. The locked reusable pattern is exercised by `Game/test/PhysicsQuerySmokeTest.cs`: reflection checks all six signatures and `bool` return types, both ray and shape queries are called, and the test asserts that every scoped wrapper has `NativeInstance == IntPtr.Zero` after disposal. The Debug test assembly compiles with warnings treated as errors.
 
 ```csharp
 using var parameters = new PhysicsRayQueryParameters3D { From = from, To = to };
