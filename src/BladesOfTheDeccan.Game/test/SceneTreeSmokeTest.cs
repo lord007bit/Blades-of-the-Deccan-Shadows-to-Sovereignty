@@ -12,6 +12,47 @@ public sealed class SceneTreeSmokeTest : TestClass
     }
 
     [Test]
+    public void GreyboxMainSceneBootsProceduralNodes()
+    {
+        PackedScene? packedScene = GD.Load<PackedScene>("res://Game.tscn");
+        if (packedScene is null)
+        {
+            throw new InvalidOperationException("Unable to load res://Game.tscn.");
+        }
+
+        Node? instance = packedScene.Instantiate();
+        if (instance is null)
+        {
+            throw new InvalidOperationException("Unable to instantiate res://Game.tscn.");
+        }
+
+        try
+        {
+            TestScene.AddChild(instance);
+            string[] requiredNodes =
+            {
+                "Ground",
+                "PlayerBlockout",
+                "GreyboxCamera",
+                "GreyboxSun",
+            };
+            foreach (string nodeName in requiredNodes)
+            {
+                if (instance.GetNodeOrNull(nodeName) is null)
+                {
+                    throw new InvalidOperationException(
+                        $"Greybox scene is missing {nodeName}."
+                    );
+                }
+            }
+        }
+        finally
+        {
+            instance.Free();
+        }
+    }
+
+    [Test]
     public void NodeLifecycleLeavesNoOrphan()
     {
         long before = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
