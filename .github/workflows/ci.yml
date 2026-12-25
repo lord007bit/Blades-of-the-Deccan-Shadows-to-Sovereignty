@@ -66,6 +66,9 @@ jobs:
           done
           grep -E 'PhysicsDirectSpaceState3D\.(IntersectRayInto|IntersectPointInto|IntersectShapeInto|CastMotionInto|CollideShapeInto|GetRestInfoInto)' "$xml" > artifacts/godotsharp-physics-signatures.txt
           cat artifacts/godotsharp-physics-signatures.txt
+          while IFS= read -r signature; do
+            echo "::notice title=GodotSharp 4.8 physics signature::$signature"
+          done < artifacts/godotsharp-physics-signatures.txt
       - uses: actions/upload-artifact@v4
         with:
           name: godotsharp-physics-signatures
