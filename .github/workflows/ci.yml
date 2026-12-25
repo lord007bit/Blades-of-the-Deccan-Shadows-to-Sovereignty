@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  policy:
+    name: Documentation and asset policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate docs, manifest, sizes, Git policy, and disk
+        run: python3 tools/validate_docs_and_manifest.py --repo-root .
+
+  build-and-test:
+    name: .NET 10 and Godot 4.8 CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: global.json
+          use-dotnet: true
+          include-templates: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Show pinned tool versions
+        run: |
+          dotnet --version
+          godot --version
+      - name: Restore solution
+        run: dotnet restore BladesOfTheDeccan.sln
+      - name: Verify formatting
+        run: dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
+      - name: Build Release with warnings as errors
+        run: dotnet build BladesOfTheDeccan.sln -c Release --no-restore
+      - name: Run Core xUnit tests
+        run: dotnet test tests/BladesOfTheDeccan.Core.Tests/BladesOfTheDeccan.Core.Tests.csproj -c Release --no-build --no-restore
+      - name: Build Godot Debug test assembly
+        run: dotnet build src/BladesOfTheDeccan.Game/BladesOfTheDeccan.Game.csproj -c Debug --no-restore
+      - name: Import Godot project
+        run: godot --headless --path src/BladesOfTheDeccan.Game --editor --quit
+      - name: Run SceneTree and orphan-node smoke tests
+        run: godot --headless --path src/BladesOfTheDeccan.Game --run-tests --quit-on-finish
+      - name: Recheck repository policy
+        run: python3 tools/validate_docs_and_manifest.py --repo-root .
