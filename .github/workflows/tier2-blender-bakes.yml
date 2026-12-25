@@ -38,10 +38,15 @@ jobs:
       - name: Download and verify Blender 4.5.0 LTS
         run: |
           set -euo pipefail
-          base='https://download.blender.org/release/Blender4.5/blender-4.5.0-linux-x64.tar.xz'
-          curl -fL "$base" -o /tmp/blender.tar.xz
-          curl -fL "$base.sha256" -o /tmp/blender.tar.xz.sha256
-          expected=$(awk '{print $1}' /tmp/blender.tar.xz.sha256)
+          release='https://download.blender.org/release/Blender4.5'
+          archive_name='blender-4.5.0-linux-x64.tar.xz'
+          curl -fL "$release/$archive_name" -o /tmp/blender.tar.xz
+          curl -fL "$release/blender-4.5.0.sha256" -o /tmp/blender.tar.xz.sha256
+          expected=$(awk -v name="$archive_name" '$2 == name {print $1; exit}' /tmp/blender.tar.xz.sha256)
+          if [ -z "$expected" ]; then
+            echo 'Linux x64 checksum not found in Blender checksum file' >&2
+            exit 1
+          fi
           actual=$(sha256sum /tmp/blender.tar.xz | awk '{print $1}')
           if [ "$expected" != "$actual" ]; then
             echo 'Blender archive checksum mismatch' >&2
