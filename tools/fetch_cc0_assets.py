@@ -11,7 +11,9 @@ import argparse
 import json
 from pathlib import Path, PurePosixPath
 import shutil
+import sys
 import tempfile
+from urllib.error import URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 import zipfile
@@ -25,14 +27,21 @@ NOTO_ZIP_URL = (
     "https://github.com/notofonts/devanagari/releases/download/"
     f"{NOTO_RELEASE}/{NOTO_RELEASE}.zip"
 )
-NOTO_OFL_URL = "https://raw.githubusercontent.com/notofonts/devanagari/main/OFL.txt"
+NOTO_OFL_URL = (
+    "https://raw.githubusercontent.com/notofonts/devanagari/"
+    f"{NOTO_RELEASE}/OFL.txt"
+)
+NOTO_FONT_MEMBER = "NotoSansDevanagari/full/ttf/NotoSansDevanagari-Regular.ttf"
 
 
 def download(url: str, destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     request = Request(url, headers={"User-Agent": USER_AGENT})
-    with urlopen(request, timeout=120) as response, destination.open("wb") as stream:
-        shutil.copyfileobj(response, stream)
+    try:
+        with urlopen(request, timeout=120) as response, destination.open("wb") as stream:
+            shutil.copyfileobj(response, stream)
+    except URLError as exc:
+        raise RuntimeError(f"Unable to download {url}: {exc}") from exc
 
 
 def fetch_json(url: str) -> dict:
@@ -63,14 +72,18 @@ def fetch_devanagari_font(repo_root: Path, output_value: str, license_value: str
         download(NOTO_ZIP_URL, archive_path)
         with zipfile.ZipFile(archive_path) as archive:
             font_members = [
-                info
-                for info in archive.infolist()
-                if PurePosixPath(info.filename).name == "NotoSansDevanagari-Regular.ttf"
+                info for info in archive.infolist() if info.filename == NOTO_FONT_MEMBER
             ]
             if len(font_members) != 1:
+                ttf_members = [
+                    info.filename
+                    for info in archive.infolist()
+                    if info.filename.lower().endswith(".ttf")
+                ]
                 raise RuntimeError(
-                    "The pinned Noto release did not contain exactly one "
-                    "NotoSansDevanagari-Regular.ttf; refusing an unversioned fallback"
+                    f"The pinned Noto release did not contain exactly one {NOTO_FONT_MEMBER}; "
+                    "refusing an unversioned fallback. "
+                    f"TTF members: {', '.join(ttf_members) or 'none'}"
                 )
             _copy_zip_member(archive, font_members[0].filename, output)
             ofl_members = [
@@ -184,18 +197,22 @@ def main() -> int:
 
     args = parser.parse_args()
     root = args.repo_root.resolve()
-    if args.command == "devanagari-font":
-        fetch_devanagari_font(root, args.output, args.license_output)
-    else:
-        fetch_polyhaven(
-            root,
-            asset_id=args.asset_id,
-            kind=args.kind,
-            resolution=args.resolution,
-            map_name=args.map_name,
-            format_name=args.format_name,
-            output_value=args.output,
-        )
+    try:
+        if args.command == "devanagari-font":
+            fetch_devanagari_font(root, args.output, args.license_output)
+        else:
+            fetch_polyhaven(
+                root,
+                asset_id=args.asset_id,
+                kind=args.kind,
+                resolution=args.resolution,
+                map_name=args.map_name,
+                format_name=args.format_name,
+                output_value=args.output,
+            )
+    except Exception as exc:
+        print(f"::error::{exc}", file=sys.stderr)
+        raise
     return 0
 
 

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SquadUnitData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/SquadUnitData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "mavla_squad"
+DisplayName = "Mavla Squad"
+MaxCount = 8
+MoveSpeedMetersPerSecond = 3.2
+NoiseRadiusMeters = 6.0

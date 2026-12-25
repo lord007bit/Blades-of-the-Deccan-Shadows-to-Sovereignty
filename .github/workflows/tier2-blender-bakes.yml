@@ -37,22 +37,36 @@ jobs:
           python-version: '3.11'
       - name: Download and verify Blender 4.5.0 LTS
         run: |
-          set -euo pipefail
-          base='https://download.blender.org/release/Blender4.5/blender-4.5.0-linux-x64.tar.xz'
-          curl -fL "$base" -o /tmp/blender.tar.xz
-          curl -fL "$base.sha256" -o /tmp/blender.tar.xz.sha256
-          expected=$(awk '{print $1}' /tmp/blender.tar.xz.sha256)
+          set -Eeuo pipefail
+          trap 'echo "::error::Blender setup failed at line $LINENO" >&2' ERR
+          release='https://download.blender.org/release/Blender4.5'
+          archive_name='blender-4.5.0-linux-x64.tar.xz'
+          echo "Downloading $archive_name"
+          curl -fL "$release/$archive_name" -o /tmp/blender.tar.xz
+          curl -fL "$release/blender-4.5.0.sha256" -o /tmp/blender.tar.xz.sha256
+          expected=$(awk -v name="$archive_name" '$2 == name {print $1; exit}' /tmp/blender.tar.xz.sha256)
+          if [ -z "$expected" ]; then
+            echo '::error::Linux x64 checksum not found in Blender checksum file' >&2
+            exit 1
+          fi
           actual=$(sha256sum /tmp/blender.tar.xz | awk '{print $1}')
+          echo "Expected SHA-256: $expected"
+          echo "Actual SHA-256:   $actual"
           if [ "$expected" != "$actual" ]; then
-            echo 'Blender archive checksum mismatch' >&2
+            echo '::error::Blender archive checksum mismatch' >&2
             exit 1
           fi
-          tar -xJf /tmp/blender.tar.xz -C /tmp
-          blender_bin=$(find /tmp -maxdepth 3 -type f -name blender -print -quit)
-          if [ -z "$blender_bin" ]; then
-            echo 'Blender executable not found after extraction' >&2
+          echo 'Extracting Blender archive'
+          if ! tar_output=$(tar -xJf /tmp/blender.tar.xz -C /tmp 2>&1); then
+            echo "::error::Blender archive extraction failed: $tar_output" >&2
             exit 1
           fi
+          blender_bin='/tmp/blender-4.5.0-linux-x64/blender'
+          if [ ! -x "$blender_bin" ]; then
+            echo "::error::Blender executable not found or not executable at $blender_bin" >&2
+            exit 1
+          fi
+          echo "Blender executable: $blender_bin"
           echo "BLENDER_BIN=$blender_bin" >> "$GITHUB_ENV"
           "$blender_bin" --version
       - name: Run headless Blender recipe
