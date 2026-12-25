@@ -7,8 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../BladesOfTheDeccan.Core/BladesOfTheDeccan.Core.csproj" />
-    <!-- Directly pin the bindings so GoDotTest cannot downgrade them transitively. -->
-    <PackageReference Include="GodotSharp" Version="4.8.0" />
+    <!-- Godot.NET.Sdk implicitly supplies GodotSharp 4.8.0 from global.json. -->
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' != 'Release' And '$(Configuration)' != 'ExportRelease'">
     <PackageReference Include="Chickensoft.GoDotTest" Version="2.0.54" />

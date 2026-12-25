@@ -14,11 +14,11 @@ public sealed class SceneTreeSmokeTest : TestClass
     [Test]
     public void NodeLifecycleLeavesNoOrphan()
     {
-        long before = (long)Performance.GetMonitor(Performance.Monitor.OrphanNodes);
+        long before = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
         var node = new Node();
         TestScene.AddChild(node);
         node.Free();
-        long after = (long)Performance.GetMonitor(Performance.Monitor.OrphanNodes);
+        long after = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
 
         if (after != before)
         {
