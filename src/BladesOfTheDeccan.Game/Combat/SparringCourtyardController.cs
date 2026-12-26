@@ -48,6 +48,7 @@ public partial class SparringCourtyardController : Node
     private AttackMoveContract _playerMove;
     private bool _hasPlayerMove;
     private Vector3 _playerSpawn;
+    private Vector3 _playerSpawnRotation;
     private float _lastPlayerHitstop;
 
     /// <summary>Gets or sets the scene root that owns the procedural blockouts.</summary>
@@ -179,6 +180,7 @@ public partial class SparringCourtyardController : Node
             CycleTarget();
         }
 
+        FaceLockedTarget();
         _combat.SetMovement(input.Move, step);
         if (input.StreamlinedGuardPressed)
         {
@@ -282,6 +284,7 @@ public partial class SparringCourtyardController : Node
         if (_player is not null)
         {
             _player.Position = _playerSpawn;
+            _player.Rotation = _playerSpawnRotation;
             _player.Velocity = Vector3.Zero;
         }
 
@@ -333,6 +336,7 @@ public partial class SparringCourtyardController : Node
             new Color(0.25f, 0.65f, 0.95f)
         );
         _playerSpawn = _player.Position;
+        _playerSpawnRotation = _player.Rotation;
         _playerRig = _player.GetNodeOrNull<ProceduralHumanoidRig>("Rig");
         AddPlayerWeaponVisual();
         Vector3[] positions =
@@ -594,6 +598,22 @@ public partial class SparringCourtyardController : Node
         }
     }
 
+    private void FaceLockedTarget()
+    {
+        if (_player is null || _lockedTargetIndex >= _activeEnemyCount || _enemies.Length == 0)
+        {
+            return;
+        }
+
+        Node3D target = _enemies[_lockedTargetIndex];
+        Vector3 offset = target.GlobalPosition - _player.GlobalPosition;
+        offset.Y = 0.0f;
+        if (offset.LengthSquared() > 0.0001f)
+        {
+            _player.LookAt(target.GlobalPosition, Vector3.Up);
+        }
+    }
+
     private void MovePlayer(System.Numerics.Vector2 input, float delta)
     {
         if (_player is null)
@@ -620,8 +640,9 @@ public partial class SparringCourtyardController : Node
             return;
         }
 
+        Vector3 forward = (_player.GlobalTransform.Basis * Vector3.Forward).Normalized();
         Vector3 center = _player.GlobalPosition
-            + (Vector3.Forward * (_weapon.ReachMeters * 0.75f))
+            + (forward * (_weapon.ReachMeters * 0.75f))
             + new Vector3(0.0f, 0.90f, 0.0f);
         int count = _sweep.Query(_player.GetWorld3D().DirectSpaceState, center, 0.35f);
         for (int intersection = 0; intersection < count; intersection++)

@@ -1,6 +1,8 @@
 namespace BladesOfTheDeccan.Game.Tests;
 
 using System;
+using BladesOfTheDeccan.Core.Combat;
+using BladesOfTheDeccan.Core.Contracts;
 using BladesOfTheDeccan.Game.Combat;
 using BladesOfTheDeccan.Game.Rendering;
 using BladesOfTheDeccan.Game.UI;
@@ -149,6 +151,39 @@ public sealed class SceneTreeSmokeTest : TestClass
                     throw new InvalidOperationException($"Wave 2B scene is missing {nodeName}.");
                 }
             }
+        }
+        finally
+        {
+            instance.Free();
+        }
+    }
+
+    [Test]
+    public void Wave2BAttackVisualTransitionIsSmokeTestable()
+    {
+        Node? instance = InstantiateGreybox();
+        try
+        {
+            if (instance.GetNodeOrNull("PlayerBlockout/Rig") is not ProceduralHumanoidRig rig)
+            {
+                throw new InvalidOperationException("Wave 2B procedural rig is missing.");
+            }
+
+            CombatSnapshot windup = new(
+                CombatPhase.Windup,
+                CombatDirection.Left,
+                0.20f,
+                100.0f,
+                0.0f,
+                100.0f,
+                0.0f,
+                false,
+                false,
+                0.0f
+            );
+            rig.SetAttackVisual(windup, true);
+            rig.SetAttackVisual(windup with { Phase = CombatPhase.Active }, true);
+            rig.ResetPose();
         }
         finally
         {

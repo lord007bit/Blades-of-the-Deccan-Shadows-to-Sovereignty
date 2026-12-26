@@ -18,6 +18,7 @@ public partial class DuelistController : Node
     private ProceduralHumanoidRig? _rig;
     private Node3D? _target;
     private Vector3 _spawnPosition;
+    private Vector3 _spawnRotation;
     private bool _hasCurrentMove;
     private bool _hitDone;
 
@@ -82,6 +83,7 @@ public partial class DuelistController : Node
         _blocks = blocks ?? throw new ArgumentNullException(nameof(blocks));
         _ = tokens ?? throw new ArgumentNullException(nameof(tokens));
         _spawnPosition = body.Position;
+        _spawnRotation = body.Rotation;
         _combat = new CombatStateMachine(weapon);
         _ai = new DuelistAI(attacks, blocks, tokens);
         Reset();
@@ -142,6 +144,7 @@ public partial class DuelistController : Node
         _hasCurrentMove = false;
         _hitDone = false;
         _body.Position = _spawnPosition;
+        _body.Rotation = _spawnRotation;
         _body.Velocity = Vector3.Zero;
         _body.Visible = true;
         _body.CollisionLayer = 2;
