@@ -22,3 +22,4 @@ Human-approved Mixamo and commercial runtime exports are permitted by the Wave 1
 | assets/textures/basalt/volcanic_rock_tiles_arm_1k.jpg | https://polyhaven.com/a/volcanic_rock_tiles | CC0 | autonomous Tier 1 CC0 fetch | volcanic_rock_tiles texture 1k jpg |
 | assets/textures/basalt/volcanic_rock_tiles_nor_gl_1k.jpg | https://polyhaven.com/a/volcanic_rock_tiles | CC0 | autonomous Tier 1 CC0 fetch | volcanic_rock_tiles texture 1k jpg |
 | assets/textures/basalt/rocky_terrain_diff_1k.jpg | https://polyhaven.com/a/rocky_terrain | CC0 | autonomous Tier 1 CC0 fetch | rocky_terrain texture 1k jpg |
+| assets/textures/basalt/volcanic_rock_tiles_rough_1k.jpg | https://polyhaven.com/a/volcanic_rock_tiles | CC0 | autonomous Tier 1 CC0 fetch | volcanic_rock_tiles texture 1k jpg |
