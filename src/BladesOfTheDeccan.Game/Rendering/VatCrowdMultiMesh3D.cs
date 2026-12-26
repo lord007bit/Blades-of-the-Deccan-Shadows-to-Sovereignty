@@ -31,7 +31,7 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     private ShaderMaterial? _material;
     private Callable _workerCallable;
     private NumericsVector3 _focusPosition = NumericsVector3.Zero;
-    private int _taskId = -1;
+    private long _taskId = -1;
     private int _activeCount;
     private int _tierBCount;
     private int _visibleCount;
@@ -78,7 +78,7 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     public void SetVatTexture(Texture2D? texture)
     {
         VatTexture = texture;
-        if (GodotObject.IsInstanceValid(_material))
+        if (_material is not null && GodotObject.IsInstanceValid(_material))
         {
             _material.SetShaderParameter("vat_texture", texture);
         }
@@ -107,7 +107,7 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
             Mesh = _mesh,
             InstanceCount = PoolCapacity,
             VisibleInstanceCount = 0,
-            CustomAabb = new AABB(
+            CustomAabb = new Aabb(
                 new Vector3(-200.0f, -20.0f, -200.0f),
                 new Vector3(400.0f, 120.0f, 400.0f)
             ),
@@ -276,7 +276,7 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
 
     private void CommitBuffer()
     {
-        if (!GodotObject.IsInstanceValid(_multiMesh))
+        if (_multiMesh is null || !GodotObject.IsInstanceValid(_multiMesh))
         {
             return;
         }

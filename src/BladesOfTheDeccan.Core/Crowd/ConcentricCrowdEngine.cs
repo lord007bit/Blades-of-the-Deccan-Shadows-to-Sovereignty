@@ -237,7 +237,7 @@ public sealed class ConcentricCrowdEngine
                 TickTierB(index, ref fighter, deltaSeconds, distance);
                 break;
             case BattlefieldTier.TierC:
-                TickTierC(index, ref fighter, deltaSeconds, distance);
+                TickTierC(ref fighter, deltaSeconds, distance);
                 break;
             default:
                 throw new InvalidOperationException("Unknown battlefield tier.");
@@ -282,7 +282,7 @@ public sealed class ConcentricCrowdEngine
         }
     }
 
-    private void TickTierC(int index, ref CrowdFighter fighter, float deltaSeconds, float distance)
+    private void TickTierC(ref CrowdFighter fighter, float deltaSeconds, float distance)
     {
         UpdateTierC(ref fighter, deltaSeconds, distance);
         distance = Vector3.Distance(fighter.Position, FocusPosition);
