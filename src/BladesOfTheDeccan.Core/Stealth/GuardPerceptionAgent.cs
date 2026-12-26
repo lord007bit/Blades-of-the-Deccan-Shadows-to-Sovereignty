@@ -139,7 +139,7 @@ public sealed class GuardPerceptionAgent
             {
                 _exposure = MathF.Min(
                     1.0f,
-                    _exposure + (Math.Clamp(input.TargetExposure, 0.0f, 1.0f) * input.DeltaSeconds * 2.0f)
+                    _exposure + (Math.Clamp(input.TargetExposure, 0.0f, 1.0f) * input.DeltaSeconds)
                 );
                 if (_exposure >= _alertThreshold)
                 {
