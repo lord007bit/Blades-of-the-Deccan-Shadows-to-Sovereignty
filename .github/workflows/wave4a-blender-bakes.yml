@@ -54,7 +54,9 @@ jobs:
           fi
           "$BLENDER_BIN" --background --python tools/blender_wave4a.py -- --output-dir "$OUTPUT_DIR"
       - name: Measure and register exact bake provenance
-        run: python3 tools/register_wave4a_assets.py --repo-root . --require
+        run: |
+          python3 tools/register_wave4a_assets.py --repo-root . --require
+          git add assets/blockout/wave4a_*.glb assets/textures/vat/wave4a_*.png docs/assets/ASSET_MANIFEST.md docs/assets/WAVE4A_BAKES.md
       - name: Validate output and repository policy
         run: |
           python3 tools/register_wave4a_assets.py --repo-root . --check
@@ -62,7 +64,6 @@ jobs:
       - name: Commit and push lean Wave 4A bakes
         run: |
           set -euo pipefail
-          git add assets/blockout/wave4a_*.glb assets/textures/vat/wave4a_*.png docs/assets/ASSET_MANIFEST.md docs/assets/WAVE4A_BAKES.md
           if git diff --cached --quiet; then
             echo 'No Wave 4A bake changes to commit'
             exit 0

@@ -252,7 +252,7 @@ def draw_ellipse(canvas: np.ndarray, cx: int, cy: int, rx: int, ry: int, color) 
 
 
 def bake_vat_atlas(root_name: str, kind: str, color: tuple[float, float, float], output: Path) -> None:
-    """Rasterize the procedural pose curves into a 4x6, 512px VAT atlas."""
+    """Rasterize 24 procedural poses into a 4x6 grid of 128px cells (512x768)."""
     atlas = np.zeros((VAT_CELL * 6, VAT_CELL * VAT_COLUMNS, 4), dtype=np.float32)
     cloth = np.asarray(color, dtype=np.float32)
     skin = np.asarray((0.48, 0.29, 0.16), dtype=np.float32)

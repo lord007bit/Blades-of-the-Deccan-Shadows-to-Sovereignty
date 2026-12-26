@@ -80,9 +80,7 @@ jobs:
           if [ "$RECIPE" = 'tools/blender_wave4a.py' ]; then
             "$BLENDER_BIN" --background --python "$RECIPE" -- --output-dir assets
             python3 tools/register_wave4a_assets.py --repo-root . --require
-            if [ "$COMMIT_OUTPUT" = "true" ]; then
-              git add assets/blockout/wave4a_*.glb assets/textures/vat/wave4a_*.png docs/assets/ASSET_MANIFEST.md docs/assets/WAVE4A_BAKES.md
-            fi
+            git add assets/blockout/wave4a_*.glb assets/textures/vat/wave4a_*.png docs/assets/ASSET_MANIFEST.md docs/assets/WAVE4A_BAKES.md
           else
             "$BLENDER_BIN" --background --python "$RECIPE" -- --output "$OUTPUT"
             if [ "$COMMIT_OUTPUT" = "true" ]; then

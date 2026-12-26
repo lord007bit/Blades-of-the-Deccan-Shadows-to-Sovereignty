@@ -18,6 +18,9 @@ from asset_provenance import record_asset
 
 
 MAX_BYTES = 10 * 1024**2
+VAT_CELL = 128
+VAT_COLUMNS = 4
+VAT_ROWS = 6
 SOURCE = "Headless Blender 4.5.0 recipe: tools/blender_wave4a.py"
 LICENSE = "Self-authored"
 APPROVAL = "autonomous Tier 2 procedural bake"
@@ -135,11 +138,15 @@ def measure(root: Path, require: bool) -> list[dict]:
                 atlas_relative = f"assets/textures/vat/wave4a_{slug}_vat.png"
                 atlas_width, atlas_height = png_size(root / atlas_relative)
                 record["texture"] = f"{atlas_relative} ({atlas_width}x{atlas_height})"
-        elif relative.suffix == ".glb":
-            record["texture"] = "procedural geometry"
-        else:
+            else:
+                record["texture"] = "procedural geometry"
+        elif relative.suffix == ".png":
             width, height = png_size(path)
-            expected = (256, 256) if relative.name == "wave4a_bhagwa_banner.png" else (512, 512)
+            expected = (
+                (256, 256)
+                if relative.name == "wave4a_bhagwa_banner.png"
+                else (VAT_CELL * VAT_COLUMNS, VAT_CELL * VAT_ROWS)
+            )
             if (width, height) != expected:
                 raise ValueError(f"{relative}: expected {expected}, got {(width, height)}")
             record["texture"] = f"{width}x{height} RGBA"
@@ -187,7 +194,7 @@ def write_registers(root: Path, records: list[dict]) -> None:
     lines.extend(
         (
             "",
-            "Every binary is at most 10 MiB. The four archetypes each contain 1,500–3,000 triangles and a 24-frame, 512×512 VAT atlas.",
+            "Every binary is at most 10 MiB. The four archetypes each contain 1,500–3,000 triangles and a 24-frame, 512×768 VAT atlas (4×6 cells of 128 pixels).",
             "",
         )
     )
