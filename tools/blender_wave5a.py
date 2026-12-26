@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import math
 from pathlib import Path
-import subprocess
 import sys
 
 import bpy
@@ -292,34 +291,10 @@ def finalize(root, output: Path) -> None:
     export_glb(root, output)
 
 
-def stage_compatibility_outputs() -> None:
-    """Register and stage the complete kit for the generic Tier 2 workflow."""
-    subprocess.run(
-        ["python3", "tools/register_wave5a_assets.py", "--repo-root", str(REPOSITORY), "--require"],
-        cwd=REPOSITORY,
-        check=True,
-    )
-    outputs = [
-        "assets/blockout/wave5a_rajgad_war_camp.glb",
-        "assets/blockout/wave5a_war_table.glb",
-        "assets/blockout/wave5a_armory.glb",
-        "assets/blockout/wave5a_barracks.glb",
-        "assets/blockout/wave5a_camp_environment.glb",
-        "docs/assets/ASSET_MANIFEST.md",
-        "docs/assets/LICENSES.md",
-        "docs/assets/WAVE5A_BAKES.md",
-    ]
-    subprocess.run(["git", "add", *outputs], cwd=REPOSITORY, check=True)
-
-
 def main() -> None:
     arguments = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", default="assets")
-    parser.add_argument(
-        "--output",
-        help="Generic Tier 2 workflow compatibility path; the complete five-GLB kit is still produced",
-    )
     args = parser.parse_args(arguments)
     output_root = Path(args.output_dir)
     if not output_root.is_absolute():
@@ -337,8 +312,6 @@ def main() -> None:
         root = builder()
         finalize(root, output_root / "blockout" / filename)
     print("Wave 5A Blender bake complete: Rajgad hub, War Table, Armory, Barracks, and Camp Environment.")
-    if args.output is not None:
-        stage_compatibility_outputs()
 
 
 if __name__ == "__main__":

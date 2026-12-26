@@ -23,6 +23,7 @@ public partial class Wave5ASoundscapeController : Node
         "res://assets/audio/placeholders/nagada.ogg",
         "res://assets/audio/placeholders/shankha.ogg",
     };
+
     private static readonly string[] Tier3InstrumentPaths =
     {
         "res://assets/audio/tier3/tutari.ogg",
