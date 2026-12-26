@@ -12,6 +12,8 @@ using NumericsVector3 = System.Numerics.Vector3;
 public sealed class FortGuardController
 {
     private const int AcousticCapacity = 16;
+    // Core perception uses an opaque scene-local ID, not a Godot instance handle.
+    private const int PlayerTargetId = 1;
     private readonly Node3D _root;
     private readonly CharacterBody3D _player;
     private readonly StealthLightingController _lighting;
@@ -107,7 +109,10 @@ public sealed class FortGuardController
         for (int index = 0; index < _bodies.Length; index++)
         {
             _agents[index].Reset();
-            _agents[index].SetPose(ToCore(_spawns[index]), ToCore(-new Basis(_spawnRotations[index]).Z));
+            _agents[index].SetPose(
+                ToCore(_spawns[index]),
+                ToCore(-Basis.FromEuler(_spawnRotations[index] * (MathF.PI / 180.0f)).Z)
+            );
             _patrolIndices[index] = 0;
             _disabled[index] = false;
             _bodies[index].Position = _spawns[index];
@@ -131,7 +136,7 @@ public sealed class FortGuardController
         for (int index = 0; index < _agents.Length; index++)
         {
             _inputs[index] = new GuardPerceptionInput(
-                _player.GetInstanceId(),
+                PlayerTargetId,
                 ToCore(target),
                 exposure,
                 delta,

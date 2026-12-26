@@ -47,7 +47,7 @@ public partial class Terrain3DAdapter : Node3D
             return;
         }
 
-        GodotObject terrainObject = ClassDB.Instantiate("Terrain3D");
+        GodotObject terrainObject = ClassDB.Instantiate("Terrain3D").AsGodotObject();
         NativeTerrain = terrainObject as Node3D
             ?? throw new InvalidOperationException("Terrain3D did not create a Node3D.");
         NativeTerrain.Name = "Terrain3D";
@@ -109,7 +109,7 @@ public partial class Terrain3DAdapter : Node3D
             return;
         }
 
-        GodotObject textureAsset = ClassDB.Instantiate("Terrain3DTextureAsset");
+        GodotObject textureAsset = ClassDB.Instantiate("Terrain3DTextureAsset").AsGodotObject();
         textureAsset.Set("name", "Basalt");
         textureAsset.Set("albedo_texture", basalt);
         GodotObject assets = NativeTerrain.Get("assets").AsGodotObject();

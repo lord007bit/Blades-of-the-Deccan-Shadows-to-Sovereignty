@@ -15,6 +15,7 @@ using NumericsVector3 = System.Numerics.Vector3;
 public partial class Wave3FortController : Node3D
 {
     private const int PlayerMashalId = 1000;
+    private const int PlayerSourceId = 1;
     private readonly AcousticBus _acoustics = new(rainAmbientNoise: 0.35f);
     private readonly MashalStateMachine _mashal = new();
     private readonly bool[] _routeCompleted = new bool[FortRouteCatalog.Count];
@@ -410,7 +411,7 @@ public partial class Wave3FortController : Node3D
             _footstepRemaining -= delta;
             if (_footstepRemaining <= 0.0f)
             {
-                _acoustics.Publish(AcousticEvent.Footstep(_player.GetInstanceId(), ToCore(_player.GlobalPosition), 0.22f));
+                _acoustics.Publish(AcousticEvent.Footstep(PlayerSourceId, ToCore(_player.GlobalPosition), 0.22f));
                 _footstepRemaining = 0.48f;
             }
         }
@@ -669,7 +670,7 @@ public partial class Wave3FortController : Node3D
         }
 
         _takedownCount++;
-        _acoustics.Publish(AcousticEvent.Footstep(_player.GetInstanceId(), ToCore(_player.GlobalPosition), 0.12f));
+        _acoustics.Publish(AcousticEvent.Footstep(PlayerSourceId, ToCore(_player.GlobalPosition), 0.12f));
         _hud?.SetPrompt("Wagh Nakh takedown complete — guard removed silently.");
         return true;
     }
@@ -727,7 +728,7 @@ public partial class Wave3FortController : Node3D
         }
 
         _hud?.SetCombatVisible(true);
-        _acoustics.Publish(AcousticEvent.SwordClash(_player.GetInstanceId(), ToCore(_player.GlobalPosition), 0.8f));
+        _acoustics.Publish(AcousticEvent.SwordClash(PlayerSourceId, ToCore(_player.GlobalPosition), 0.8f));
     }
 
     private void CheckObjective()
@@ -789,7 +790,7 @@ public partial class Wave3FortController : Node3D
                         alerted++;
                         break;
                     default:
-                        throw new ArgumentOutOfRangeException(nameof(index));
+                        throw new InvalidOperationException("Unknown guard perception state.");
                 }
             }
         }
