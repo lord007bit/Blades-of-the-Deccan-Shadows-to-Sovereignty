@@ -50,8 +50,7 @@ public sealed class SiegeArenaSmokeTest : TestClass
                 throw new InvalidOperationException("Siege reset retained attack tokens.");
             }
 
-            arena._PhysicsProcess(0.016);
-            await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
+            await VerifyArenaPhysics(TestScene, arena);
             VerifyHudAndTelemetry(instance);
         }
         finally
@@ -65,6 +64,28 @@ public sealed class SiegeArenaSmokeTest : TestClass
             throw new InvalidOperationException(
                 $"Siege teardown changed orphan count from {orphansBefore} to {orphansAfter}."
             );
+        }
+    }
+
+    private static async Task VerifyArenaPhysics(Node testScene, SiegeArenaController arena)
+    {
+        for (int index = 0; index < 4; index++)
+        {
+            arena._PhysicsProcess(0.016);
+            await testScene.ToSignal(testScene.GetTree(), SceneTree.SignalName.ProcessFrame);
+        }
+
+        for (int index = 0; index < 4; index++)
+        {
+            arena._PhysicsProcess(0.016);
+            if (arena.LastPhysicsAllocatedBytes != 0)
+            {
+                throw new InvalidOperationException(
+                    $"Arena physics allocated {arena.LastPhysicsAllocatedBytes} B in a steady-state callback."
+                );
+            }
+
+            await testScene.ToSignal(testScene.GetTree(), SceneTree.SignalName.ProcessFrame);
         }
     }
 

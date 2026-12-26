@@ -13,6 +13,7 @@ public sealed class SiegeCombatPool
     private const int WeaponCount = 4;
     private const int DirectionCount = 4;
     private const float MoveSpeed = 2.2f;
+    private const ulong DuelistIdPrefix = 0x5345474500000000UL;
 
     private readonly AttackTokenCoordinator _tokens;
     private readonly CombatStateMachine[] _combat = new CombatStateMachine[Capacity];
@@ -60,11 +61,10 @@ public sealed class SiegeCombatPool
     /// <summary>Resets health, AI, movement, current moves, and shared token ownership.</summary>
     public void Reset()
     {
-        _tokens.Clear();
         for (int index = 0; index < Capacity; index++)
         {
-            _combat[index].Reset();
             _ai[index].Reset();
+            _combat[index].Reset();
             _positions[index] = Vector3.Zero;
             _active[index] = false;
             _currentMoves[index] = default;
@@ -92,9 +92,9 @@ public sealed class SiegeCombatPool
             throw new ArgumentOutOfRangeException(nameof(weaponIndex));
         }
 
-        _tokens.Clear();
         for (int index = 0; index < Capacity; index++)
         {
+            _ai[index].ReleaseToken();
             CreateCombatant(index, weaponIndex);
         }
     }
@@ -128,6 +128,12 @@ public sealed class SiegeCombatPool
         {
             if (!_active[index])
             {
+                DeactivateCombatant(index);
+                continue;
+            }
+
+            if (_combat[index].Snapshot.Phase == CombatPhase.Defeated)
+            {
                 _ai[index].ReleaseToken();
                 continue;
             }
@@ -146,7 +152,7 @@ public sealed class SiegeCombatPool
                 ? new Vector2(offset.X / distance, offset.Z / distance)
                 : Vector2.Zero;
             DuelistCommand command = _ai[index].Update(new DuelistAIInput(
-                (ulong)(index + 1),
+                DuelistId(index),
                 _combat[index].Snapshot,
                 _combat[target].Snapshot,
                 toward,
@@ -178,6 +184,14 @@ public sealed class SiegeCombatPool
                 ResolveHit(index);
             }
         }
+    }
+
+    private void DeactivateCombatant(int index)
+    {
+        _ai[index].Reset();
+        _combat[index].Reset();
+        _currentMoves[index] = default;
+        _hasCurrentMove[index] = false;
     }
 
     private void ApplyCommand(int index, DuelistCommand command, float deltaSeconds)
@@ -223,7 +237,9 @@ public sealed class SiegeCombatPool
 
     private void ResolveHit(int index)
     {
-        if (!_hasCurrentMove[index] || !_combat[index].CanActiveHit)
+        if (!_hasCurrentMove[index] || !_combat[index].CanActiveHit
+            || _combat[index].Health <= 0.0f
+            || _combat[index].Snapshot.Phase == CombatPhase.Defeated)
         {
             return;
         }
@@ -235,7 +251,7 @@ public sealed class SiegeCombatPool
         }
 
         float distance = Vector3.Distance(_positions[index], _positions[target]);
-        CombatHitResult hit = _combat[index].TryResolveOutgoingHit((ulong)(target + 1), distance);
+        CombatHitResult hit = _combat[index].TryResolveOutgoingHit(DuelistId(target), distance);
         if (hit.Outcome == CombatOutcome.Hit)
         {
             _combat[target].ResolveIncomingAttack(_currentMoves[index], hit.Damage, hit.PostureDamage);
@@ -249,7 +265,9 @@ public sealed class SiegeCombatPool
         int team = index % 2;
         for (int candidate = 0; candidate < Capacity; candidate++)
         {
-            if (candidate == index || !_active[candidate] || candidate % 2 == team)
+            if (candidate == index || !_active[candidate] || candidate % 2 == team
+                || _combat[candidate].Health <= 0.0f
+                || _combat[candidate].Snapshot.Phase == CombatPhase.Defeated)
             {
                 continue;
             }
@@ -310,6 +328,8 @@ public sealed class SiegeCombatPool
             }
         }
     }
+
+    private static ulong DuelistId(int index) => DuelistIdPrefix | (ulong)(index + 1);
 
     private static void ValidateIndex(int index)
     {

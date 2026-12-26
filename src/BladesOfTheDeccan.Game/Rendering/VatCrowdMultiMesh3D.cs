@@ -285,6 +285,10 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
 
         WorkerThreadPool.WaitForGroupTaskCompletion(_taskId);
         _taskId = -1;
+        if (!_disposed && _multiMesh is not null && GodotObject.IsInstanceValid(_multiMesh))
+        {
+            CompleteWorkerBatch();
+        }
     }
 
     private void AllocateBuffers()

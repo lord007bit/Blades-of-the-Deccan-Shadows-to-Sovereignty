@@ -93,6 +93,27 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
     }
 
     [Test]
+    public void VatPoolHonorsFixed220SlotCapacity()
+    {
+        var crowd = new VatCrowdMultiMesh3D { PoolSize = 220 };
+        TestScene.AddChild(crowd);
+        try
+        {
+            crowd.SetPhysicsProcess(false);
+            MultiMesh? multiMesh = crowd.Multimesh;
+            if (crowd.Capacity != 220 || multiMesh is null
+                || multiMesh.InstanceCount != 220 || crowd.BufferCapacity != 220 * 20)
+            {
+                throw new InvalidOperationException("VAT crowd did not retain its fixed 220-slot buffers.");
+            }
+        }
+        finally
+        {
+            crowd.Free();
+        }
+    }
+
+    [Test]
     public void VatPoolTeardownWaitsForWorkersAndLeavesNoOrphanNodes()
     {
         long before = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
@@ -100,6 +121,12 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
         TestScene.AddChild(crowd);
         crowd.SetPhysicsProcess(false);
         crowd._PhysicsProcess(0.016);
+        crowd.DrainWorker();
+        if (crowd.IsWorkerBusy)
+        {
+            throw new InvalidOperationException("VAT teardown left a worker task active.");
+        }
+
         crowd.Free();
         long after = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
         if (after != before)

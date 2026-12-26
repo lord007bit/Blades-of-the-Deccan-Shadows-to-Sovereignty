@@ -39,6 +39,34 @@ public sealed class SiegeCombatPoolTests
     }
 
     [Fact]
+    public void TierACombatResolvesDamageAndPreservesOtherTokenOwnersOnReset()
+    {
+        var tokens = new AttackTokenCoordinator(2);
+        var pool = new SiegeCombatPool(tokens);
+        var positions = new Vector3[SiegeCombatPool.Capacity];
+        var active = new bool[SiegeCombatPool.Capacity];
+        positions[0] = new Vector3(-0.5f, 0.0f, 0.0f);
+        positions[1] = new Vector3(0.5f, 0.0f, 0.0f);
+        active[0] = true;
+        active[1] = true;
+        pool.Update(1.0f / 60.0f, positions, active);
+        Assert.True(tokens.TryAcquire(42));
+
+        bool tookDamage = false;
+        for (int tick = 0; tick < 120; tick++)
+        {
+            pool.Update(1.0f / 60.0f, positions, active);
+            tookDamage |= pool.GetSnapshot(0).Health < 100.0f
+                || pool.GetSnapshot(1).Health < 100.0f;
+        }
+
+        Assert.True(tookDamage, "Tier A attacks did not resolve any incoming damage.");
+        pool.Reset();
+        Assert.Equal(1, tokens.HolderCount);
+        Assert.True(tokens.IsHeldBy(42));
+    }
+
+    [Fact]
     public void TierAWeaponAndGuardControlsApplyToEveryCombatant()
     {
         var pool = new SiegeCombatPool(new AttackTokenCoordinator(2));
