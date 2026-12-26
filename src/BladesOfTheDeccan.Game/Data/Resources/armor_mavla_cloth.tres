@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ArmorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/ArmorData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "mavla_cloth"
+DisplayName = "Mavla Cotton"
+DamageResistance = 0.0
+StealthNoiseMultiplier = 0.75
+MoveSpeedMultiplier = 1.1

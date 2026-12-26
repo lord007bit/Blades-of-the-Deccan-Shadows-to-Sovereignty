@@ -41,3 +41,13 @@ This register records the license terms associated with manifest entries. Add th
 | CC0 | `assets/textures/basalt/volcanic_rock_tiles_rough_1k.jpg` | Poly Haven CC0 roughness PBR map, 1K JPG, 158,928 bytes; Tier 1 run `51905045118`. |
 | Self-authored | `assets/blockout/wave3_fort_kit.glb` | Blender 4.5.0 bake in run `51904512746`; valid glTF 2.0, 119,480 bytes, seven modules with LODs and convex proxies. |
 | Self-authored | `assets/blockout/wave3_stealth_props.glb` | Blender 4.5.0 bake in run `51904676995`; valid glTF 2.0, 13,392 bytes, Wagh Nakh/mashal sockets. |
+
+## Wave 5A Blender War Hub assets
+
+| License | Asset path | Triangles | Dimensions (m) | Bytes | SHA-256 | Provenance |
+| --- | --- | ---: | --- | ---: | --- | --- |
+| Self-authored | `assets/blockout/wave5a_rajgad_war_camp.glb` | 512 | 12.000000 × 10.025000 × 1.900000 | 51588 | `315ed31da98f2fafad6fd2ba5ab6e268594be9f57b15c209bb86ac03c6ce3676` | Headless Blender 4.5.0 recipe: tools/blender_wave5a.py; autonomous Tier 2 procedural bake |
+| Self-authored | `assets/blockout/wave5a_war_table.glb` | 216 | 3.400000 × 2.000000 × 2.120000 | 27476 | `56cc1d56976824ea55ddd33d1dfe704751586eeaf687af21307025c4cfbf9e9a` | Headless Blender 4.5.0 recipe: tools/blender_wave5a.py; autonomous Tier 2 procedural bake |
+| Self-authored | `assets/blockout/wave5a_armory.glb` | 846 | 6.660000 × 2.900000 × 3.965000 | 81524 | `969ce0fff5a4e947ea81caface180bc817924387a519685c4d1f111e4869a6e2` | Headless Blender 4.5.0 recipe: tools/blender_wave5a.py; autonomous Tier 2 procedural bake |
+| Self-authored | `assets/blockout/wave5a_barracks.glb` | 496 | 7.180000 × 5.846987 × 3.000000 | 47084 | `446c9a9ae428c6ff57cbfd89cf19d2a858b48e7b96a2fb107622c4570b91a8d8` | Headless Blender 4.5.0 recipe: tools/blender_wave5a.py; autonomous Tier 2 procedural bake |
+| Self-authored | `assets/blockout/wave5a_camp_environment.glb` | 494 | 9.800000 × 7.360000 × 1.500000 | 46204 | `6213cca03c0da4d578e6d628cc5a5fb99e72ff5199183ab41a477f38b4ae295e` | Headless Blender 4.5.0 recipe: tools/blender_wave5a.py; autonomous Tier 2 procedural bake |

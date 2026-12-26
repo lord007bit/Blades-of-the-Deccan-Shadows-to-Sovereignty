@@ -81,6 +81,10 @@ jobs:
             "$BLENDER_BIN" --background --python "$RECIPE" -- --output-dir assets
             python3 tools/register_wave4a_assets.py --repo-root . --require
             git add assets/blockout/wave4a_*.glb assets/textures/vat/wave4a_*.png docs/assets/ASSET_MANIFEST.md docs/assets/WAVE4A_BAKES.md
+          elif [ "$RECIPE" = 'tools/blender_wave5a.py' ]; then
+            "$BLENDER_BIN" --background --python "$RECIPE" -- --output-dir assets
+            python3 tools/register_wave5a_assets.py --repo-root . --require
+            git add assets/blockout/wave5a_*.glb docs/assets/ASSET_MANIFEST.md docs/assets/LICENSES.md docs/assets/WAVE5A_BAKES.md
           else
             "$BLENDER_BIN" --background --python "$RECIPE" -- --output "$OUTPUT"
             if [ "$COMMIT_OUTPUT" = "true" ]; then
@@ -96,6 +100,9 @@ jobs:
         run: |
           if [ "$RECIPE" = 'tools/blender_wave4a.py' ]; then
             python3 tools/register_wave4a_assets.py --repo-root . --check
+          elif [ "$RECIPE" = 'tools/blender_wave5a.py' ]; then
+            python3 tools/register_wave5a_assets.py --repo-root . --check
+            python3 tools/check_wave5a_bakes.py --repo-root .
           fi
           python3 tools/validate_docs_and_manifest.py --repo-root .
       - name: Commit and push lean bake output

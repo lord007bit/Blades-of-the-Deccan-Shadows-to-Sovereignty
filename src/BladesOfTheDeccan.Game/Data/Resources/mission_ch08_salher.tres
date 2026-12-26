@@ -6,7 +6,11 @@
 script = ExtResource("1_script")
 Id = "ch08_salher"
 ChapterNumber = 8
-Era = "Era3"
+Era = "Era2"
+EraId = "era2_swarajya"
 Title = "Plains of Salher"
 IsLaunchChapter = false
 IsExpansionSlot = true
+IsContentAvailable = false
+HubId = "rajgad_foothills_war_camp"
+EntryRouteIds = PackedStringArray()

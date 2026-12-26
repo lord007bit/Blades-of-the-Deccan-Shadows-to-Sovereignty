@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CodexEntryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/CodexEntryData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "rajgad_foothills"
+Title = "Rajgad Foothills"
+Category = "Geography"
+BodyLocalizationKey = "codex.rajgad_foothills"
+UnlockChapterId = "ch01_torna_rajgad"
+IsInitiallyUnlocked = true

@@ -6,7 +6,11 @@
 script = ExtResource("1_script")
 Id = "ch07_sinhagad"
 ChapterNumber = 7
-Era = "Era3"
+Era = "Era2"
+EraId = "era2_swarajya"
 Title = "Night of Sinhagad"
-IsLaunchChapter = true
-IsExpansionSlot = false
+IsLaunchChapter = false
+IsExpansionSlot = true
+IsContentAvailable = false
+HubId = "rajgad_foothills_war_camp"
+EntryRouteIds = PackedStringArray()

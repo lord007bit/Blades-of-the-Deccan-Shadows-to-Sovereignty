@@ -55,6 +55,8 @@ jobs:
         run: python3 tools/validate_wave3_assets.py --repo-root .
       - name: Validate Wave 4A VAT bake contract
         run: python3 tools/register_wave4a_assets.py --repo-root . --check
+      - name: Validate Wave 5A Blender assets
+        run: python3 tools/check_wave5a_bakes.py --repo-root .
       - name: Stage pinned Terrain3D native runtime
         run: |
           python3 tools/download_terrain3d.py --output artifacts/terrain3d-release
@@ -136,6 +138,28 @@ jobs:
               print(f'::error::Godot test output: {safe}')
           PY
           fi
+          exit "$status"
+      - name: Run Wave 5A GoDotTest smoke suite
+        shell: bash
+        run: |
+          status=0
+          godot --headless --path src/BladesOfTheDeccan.Game --run-tests=Wave5ASmokeTest --quit-on-finish > /tmp/wave5a-godot-tests.log 2>&1 || status=$?
+          cat /tmp/wave5a-godot-tests.log
+          python3 - <<'PY' || status=$?
+          from pathlib import Path
+          import re
+
+          log = Path('/tmp/wave5a-godot-tests.log').read_text(encoding='utf-8', errors='replace')
+          required = (
+              'Wave5AResourcesMapToCoreContracts',
+              'Wave5ASaveAdapterRoundTripsAndFallsBack',
+              'Wave5AUiAndAudioBridgesAreLifecycleSafe',
+              'Wave5ACinematicDirectorSkipsAndHandsOffSafely',
+          )
+          missing = [name for name in required if f'Wave5ASmokeTest::{name}' not in log]
+          if missing or not re.search(r'Passed:\s*4\s*\|', log) or not re.search(r'Failed:\s*0\s*\|', log):
+              raise SystemExit(f'Wave 5A test discovery/report validation failed; missing={missing}')
+          PY
           exit "$status"
       - name: Recheck repository policy
         run: python3 tools/validate_docs_and_manifest.py --repo-root .
