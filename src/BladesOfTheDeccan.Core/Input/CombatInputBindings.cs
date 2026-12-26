@@ -1,11 +1,20 @@
 namespace BladesOfTheDeccan.Core.Input;
 
+using System.Collections.Generic;
+
 /// <summary>Default cross-device bindings for the sparring foundation.</summary>
 public static class CombatInputBindings
 {
     /// <summary>Returns a new mutable array of default bindings.</summary>
     /// <returns>Keyboard/mouse and gamepad bindings for every combat action.</returns>
     public static InputBinding[] CreateDefaults()
+    {
+        var bindings = new List<InputBinding>(CreateCombatDefaults());
+        bindings.AddRange(CreateWave3Defaults());
+        return bindings.ToArray();
+    }
+
+    private static InputBinding[] CreateCombatDefaults()
     {
         return new[]
         {
@@ -56,6 +65,13 @@ public static class CombatInputBindings
             InputBinding.Button(CombatInputAction.EncounterReset, 6),
             InputBinding.Key(CombatInputAction.WeaponNext, 66),
             InputBinding.Axis(CombatInputAction.WeaponNext, 5, 1.0f),
+        };
+    }
+
+    private static InputBinding[] CreateWave3Defaults()
+    {
+        return new[]
+        {
             InputBinding.Key(CombatInputAction.Interact, 72),
             InputBinding.Button(CombatInputAction.Interact, 15),
             InputBinding.Key(CombatInputAction.Climb, 74),

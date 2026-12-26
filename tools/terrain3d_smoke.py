@@ -83,7 +83,7 @@ def stage_game(release_root: Path, output: Path) -> None:
     shutil.copytree(
         addon,
         output,
-        ignore=shutil.ignore_patterns("*.gd", "*.gd.uid"),
+        ignore=shutil.ignore_patterns("*.gd", "*.gd.uid", "*.cs", "*.csproj", "*.sln"),
     )
     print(f"Staged Terrain3D runtime addon at {output} (zero GDScript files)")
 
