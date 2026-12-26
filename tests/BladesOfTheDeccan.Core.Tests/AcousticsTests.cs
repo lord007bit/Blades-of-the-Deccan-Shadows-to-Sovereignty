@@ -61,6 +61,17 @@ public sealed class AcousticsTests
     }
 
     [Fact]
+    public void AcousticBusAcceptsTorchExtinguishedEvents()
+    {
+        var bus = new AcousticBus(rainAmbientNoise: 0.0f);
+        bus.Publish(AcousticEvent.TorchExtinguished(1000, Vector3.Zero));
+        var output = new AcousticEvent[1];
+
+        Assert.Equal(1, bus.Query(Vector3.Zero, 10.0f, output));
+        Assert.Equal(AcousticEventKind.TorchExtinguished, output[0].Kind);
+    }
+
+    [Fact]
     public void AcousticQueryHotPathDoesNotAllocate()
     {
         var bus = new AcousticBus();
