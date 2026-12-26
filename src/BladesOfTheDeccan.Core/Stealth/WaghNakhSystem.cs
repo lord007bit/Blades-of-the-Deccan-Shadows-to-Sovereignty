@@ -1,33 +1,6 @@
 namespace BladesOfTheDeccan.Core.Stealth;
 
-using System;
 using System.Numerics;
-
-/// <summary>Reason a Wagh Nakh takedown cannot be resolved.</summary>
-public enum WaghNakhFailureReason
-{
-    /// <summary>No failure; the takedown is eligible or resolved.</summary>
-    None,
-    /// <summary>The attacker is outside the interaction reach.</summary>
-    TooFar,
-    /// <summary>An alerted target is not eligible.</summary>
-    AlertedTarget,
-    /// <summary>The attacker is not behind the target.</summary>
-    TargetFacing,
-    /// <summary>A position or direction was invalid.</summary>
-    InvalidGeometry,
-}
-
-/// <summary>Value-type Wagh Nakh eligibility result.</summary>
-/// <param name="IsEligible">Whether the takedown can be resolved.</param>
-/// <param name="Reason">Failure reason, or None when eligible.</param>
-public readonly record struct WaghNakhEligibility(bool IsEligible, WaghNakhFailureReason Reason);
-
-/// <summary>Value-type Wagh Nakh resolution for a gameplay adapter to apply.</summary>
-/// <param name="Resolved">Whether the takedown resolved successfully.</param>
-/// <param name="TargetId">Target identifier.</param>
-/// <param name="Reason">Failure reason, or None after a successful resolution.</param>
-public readonly record struct WaghNakhResolution(bool Resolved, int TargetId, WaghNakhFailureReason Reason);
 
 /// <summary>Deterministic behind-target and perception eligibility for Wagh Nakh takedowns.</summary>
 public sealed class WaghNakhSystem

@@ -3,34 +3,6 @@ namespace BladesOfTheDeccan.Core.Audio;
 using System;
 using System.Numerics;
 
-/// <summary>Typed acoustic event categories used by the stealth sound bus.</summary>
-public enum AcousticEventKind
-{
-    /// <summary>A footstep.</summary>
-    Footstep,
-    /// <summary>Armor movement.</summary>
-    Armor,
-    /// <summary>A sword clash.</summary>
-    SwordClash,
-    /// <summary>A Toradar gunshot.</summary>
-    ToradarGunshot,
-    /// <summary>A Tutari horn call.</summary>
-    TutariHorn,
-}
-
-/// <summary>Armor weight class used to scale movement noise.</summary>
-public enum ArmorWeightClass
-{
-    /// <summary>No armor modifier.</summary>
-    None,
-    /// <summary>Light armor.</summary>
-    Light,
-    /// <summary>Medium armor.</summary>
-    Medium,
-    /// <summary>Heavy armor.</summary>
-    Heavy,
-}
-
 /// <summary>Immutable acoustic event value with a source position and loudness.</summary>
 /// <param name="Kind">Event category.</param>
 /// <param name="SourceId">Stable source identifier.</param>

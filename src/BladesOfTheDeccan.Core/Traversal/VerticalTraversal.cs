@@ -3,59 +3,6 @@ namespace BladesOfTheDeccan.Core.Traversal;
 using System;
 using System.Numerics;
 
-/// <summary>High-level vertical traversal states shared by gameplay adapters.</summary>
-public enum VerticalTraversalState
-{
-    /// <summary>Standing on a supporting surface.</summary>
-    Grounded,
-    /// <summary>Climbing a rope anchor.</summary>
-    RopeClimbing,
-    /// <summary>Climbing a cliff anchor.</summary>
-    CliffClimbing,
-    /// <summary>Mantling onto a ledge.</summary>
-    LedgeMantle,
-}
-
-/// <summary>Rope anchor data required for a climbing transition.</summary>
-/// <param name="Id">Stable anchor identifier.</param>
-/// <param name="Position">Anchor position in world metres.</param>
-/// <param name="MaxReach">Maximum interaction distance in metres.</param>
-/// <param name="DurationSeconds">Nominal transition duration.</param>
-public readonly record struct RopeAnchorContract(
-    int Id,
-    Vector3 Position,
-    float MaxReach = 2.0f,
-    float DurationSeconds = 1.0f
-);
-
-/// <summary>Cliff anchor data required for a climbing transition.</summary>
-/// <param name="Id">Stable anchor identifier.</param>
-/// <param name="Position">Anchor position in world metres.</param>
-/// <param name="Normal">Outward cliff normal.</param>
-/// <param name="MaxReach">Maximum interaction distance in metres.</param>
-/// <param name="DurationSeconds">Nominal transition duration.</param>
-public readonly record struct CliffAnchorContract(
-    int Id,
-    Vector3 Position,
-    Vector3 Normal,
-    float MaxReach = 2.0f,
-    float DurationSeconds = 1.0f
-);
-
-/// <summary>Ledge data required for a mantle transition.</summary>
-/// <param name="Id">Stable ledge identifier.</param>
-/// <param name="Position">Ledge position in world metres.</param>
-/// <param name="Forward">Direction onto the ledge.</param>
-/// <param name="MaxReach">Maximum interaction distance in metres.</param>
-/// <param name="DurationSeconds">Nominal transition duration.</param>
-public readonly record struct LedgeContract(
-    int Id,
-    Vector3 Position,
-    Vector3 Forward,
-    float MaxReach = 2.0f,
-    float DurationSeconds = 0.8f
-);
-
 /// <summary>Deterministic state foundation for rope, cliff, and ledge traversal.</summary>
 public sealed class TraversalStateMachine
 {

@@ -3,47 +3,6 @@ namespace BladesOfTheDeccan.Core.Stealth;
 using System;
 using System.Numerics;
 
-/// <summary>Identifies an analytical light source without referencing Godot.</summary>
-public enum LightSourceKind
-{
-    /// <summary>Directional sunlight.</summary>
-    Sun,
-    /// <summary>Directional moonlight.</summary>
-    Moon,
-    /// <summary>Point light corresponding to a Godot OmniLight3D torch.</summary>
-    OmniTorch,
-}
-
-/// <summary>Engine-independent values needed to evaluate one light source.</summary>
-/// <param name="Id">Stable source identifier; directional sources use zero and one.</param>
-/// <param name="Kind">Directional or omni source kind.</param>
-/// <param name="Position">Torch position in world metres.</param>
-/// <param name="Direction">Normalized direction from a surface toward a directional light.</param>
-/// <param name="Radius">Omni light radius in metres; zero for directional lights.</param>
-/// <param name="Attenuation">Positive omni falloff exponent.</param>
-/// <param name="Intensity">Non-negative analytical intensity.</param>
-/// <param name="CastsShadows">Whether an occlusion query should be applied.</param>
-public readonly record struct LightSourceContract(
-    int Id,
-    LightSourceKind Kind,
-    Vector3 Position,
-    Vector3 Direction,
-    float Radius,
-    float Attenuation,
-    float Intensity,
-    bool CastsShadows
-);
-
-/// <summary>Engine-independent shadow query used by analytical lighting and sight tests.</summary>
-public interface ILightOcclusionQuery
-{
-    /// <summary>Returns whether a solid occluder blocks the segment.</summary>
-    /// <param name="from">Segment start in world metres.</param>
-    /// <param name="to">Segment end in world metres.</param>
-    /// <returns>True when the segment is occluded.</returns>
-    bool IsOccluded(Vector3 from, Vector3 to);
-}
-
 /// <summary>
 /// Analytical sun, moon, and torch lighting with no viewport or GPU readback.
 /// Source updates and exposure queries reuse internal storage and do not allocate.

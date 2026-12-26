@@ -2,6 +2,7 @@ namespace BladesOfTheDeccan.Core.Audio;
 
 using System;
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 /// <summary>
 /// Fixed-capacity spatial hash grid for acoustic events. Storage is allocated by
@@ -245,6 +246,7 @@ public sealed class SpatialHashGrid
         }
     }
 
+    [StructLayout(LayoutKind.Sequential)]
     private readonly struct GridCellLocation
     {
         public GridCellLocation(int x, int y, int z)
@@ -264,6 +266,7 @@ public sealed class SpatialHashGrid
         public int Hash { get; }
     }
 
+    [StructLayout(LayoutKind.Sequential)]
     private struct GridCell
     {
         public int Hash;
