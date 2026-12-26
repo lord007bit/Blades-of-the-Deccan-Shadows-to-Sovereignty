@@ -16,6 +16,8 @@ REQUIRED_ASSETS = (
     "textures/basalt/volcanic_rock_tiles_diff_2k.jpg",
     "sky/qwantani_noon_puresky_1k.hdr",
     "blockout/wave1a_blockout_smoke.glb",
+    "blockout/wave2_weapons.glb",
+    "blockout/wave2_courtyard_props.glb",
     "fonts/NotoSansDevanagari-Regular.ttf",
     "fonts/OFL.txt",
 )

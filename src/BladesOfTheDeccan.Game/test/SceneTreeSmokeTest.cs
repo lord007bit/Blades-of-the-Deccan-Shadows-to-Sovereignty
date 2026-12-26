@@ -139,6 +139,8 @@ public sealed class SceneTreeSmokeTest : TestClass
                 "EnemyBlockout1/Rig/AnimationTree",
                 "EnemyBlockout1/Rig/SlashTrail",
                 "SparringCourtyardController/CombatUi/CombatHud",
+                "Wave2WeaponRack",
+                "Wave2CourtyardProps",
             };
             foreach (string nodeName in requiredNodes)
             {
