@@ -274,5 +274,4 @@ public sealed class FortGuardController
 
     private static NumericsVector3 ToCore(Vector3 value) => new(value.X, value.Y, value.Z);
 
-    private static Vector3 ToGodot(NumericsVector3 value) => new(value.X, value.Y, value.Z);
 }
