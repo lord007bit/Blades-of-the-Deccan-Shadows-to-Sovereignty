@@ -111,7 +111,7 @@ public sealed class CombatCameraRig
                 float desiredPitch = Math.Clamp(-MathF.Asin(direction.Y), MinPitch, MaxPitch);
                 float blend = 1.0f - MathF.Exp(-12.0f * input.DeltaSeconds);
                 _yaw = LerpAngle(_yaw, desiredYaw, blend);
-                _pitch = MathF.Lerp(_pitch, desiredPitch, blend);
+                _pitch += (desiredPitch - _pitch) * blend;
             }
         }
 

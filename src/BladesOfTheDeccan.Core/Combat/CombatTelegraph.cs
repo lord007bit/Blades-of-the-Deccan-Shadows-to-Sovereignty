@@ -8,6 +8,7 @@ using BladesOfTheDeccan.Core.Contracts;
 /// <param name="WindupSeconds">Time before active frames.</param>
 /// <param name="IsParryable">Whether timed parry input can negate the move.</param>
 /// <param name="IsBlockable">Whether a matching directional guard can absorb the move.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct CombatTelegraph(
     TelegraphKind Kind,
     float WindupSeconds,

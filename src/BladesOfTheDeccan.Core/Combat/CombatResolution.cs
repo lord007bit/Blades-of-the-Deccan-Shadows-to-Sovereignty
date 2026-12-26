@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 /// <param name="AttackerPostureDamage">Posture damage reflected to the attacker after a parry.</param>
 /// <param name="HitstopSeconds">Impact freeze requested by the resolution.</param>
 /// <param name="Telegraph">Incoming attack presentation.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct CombatResolution(
     CombatOutcome Outcome,
     float HealthDamage,

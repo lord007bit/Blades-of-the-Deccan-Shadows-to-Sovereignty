@@ -110,7 +110,8 @@ public sealed class CombatStateMachine
             ? _tuning.MomentumRampSeconds
             : _tuning.MomentumDecaySeconds;
         float step = deltaSeconds / MathF.Max(0.001f, ramp);
-        _momentum = MathF.MoveTowards(_momentum, target, step);
+        float difference = target - _momentum;
+        _momentum += Math.Clamp(difference, -step, step);
     }
 
     /// <summary>Enables or disables Streamlined Guard accessibility mode.</summary>

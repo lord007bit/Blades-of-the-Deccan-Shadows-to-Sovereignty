@@ -422,7 +422,7 @@ public partial class SparringCourtyardController : Node
             return;
         }
 
-        CombatTelegraph telegraph = _combat.GetTelegraph(move);
+        CombatTelegraph telegraph = CombatStateMachine.GetTelegraph(move);
         _telegraphLabel.Text = telegraph.Kind switch
         {
             TelegraphKind.GoldParryable => "Telegraph: GOLD — parryable",

@@ -106,8 +106,8 @@ public sealed class CombatStateMachineTests
             IsBlockable = false,
         };
 
-        Assert.Equal(TelegraphKind.GoldParryable, machine.GetTelegraph(gold).Kind);
-        Assert.Equal(TelegraphKind.RedUnblockable, machine.GetTelegraph(red).Kind);
+        Assert.Equal(TelegraphKind.GoldParryable, CombatStateMachine.GetTelegraph(gold).Kind);
+        Assert.Equal(TelegraphKind.RedUnblockable, CombatStateMachine.GetTelegraph(red).Kind);
         machine.SetBlock(CombatDirection.Thrust, true);
         Assert.True(machine.TryParry());
         CombatResolution resolution = machine.ResolveIncomingAttack(red, 20.0f, 10.0f);
