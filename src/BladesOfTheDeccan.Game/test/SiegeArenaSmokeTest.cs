@@ -79,13 +79,13 @@ public sealed class SiegeArenaSmokeTest : TestClass
                 throw new InvalidOperationException("The siege scene did not create its controller.");
             }
 
-            for (int index = 0; index < 4; index++)
+            for (int index = 0; index < 60; index++)
             {
                 arena._PhysicsProcess(0.016);
                 await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
             }
 
-            for (int index = 0; index < 4; index++)
+            for (int index = 0; index < 12; index++)
             {
                 arena._PhysicsProcess(0.016);
                 AssertZeroArenaPhysics(arena);
@@ -102,7 +102,6 @@ public sealed class SiegeArenaSmokeTest : TestClass
     {
         if (arena.LastPhysicsAllocatedBytes != 0)
         {
-            Console.Error.WriteLine($"::error::Arena physics allocated {arena.LastPhysicsAllocatedBytes} B in a steady-state callback.");
             throw new InvalidOperationException(
                 $"Arena physics allocated {arena.LastPhysicsAllocatedBytes} B in a steady-state callback."
             );

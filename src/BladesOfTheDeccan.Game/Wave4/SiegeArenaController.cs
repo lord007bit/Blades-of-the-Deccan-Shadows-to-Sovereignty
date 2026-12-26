@@ -119,12 +119,9 @@ public partial class SiegeArenaController : SparringCourtyardController
 
     private void PhysicsTick(double delta)
     {
-        long tickStart = GC.GetAllocatedBytesForCurrentThread();
         bool weaponNext = _combatInput?.CurrentState.WeaponNextPressed == true;
         bool guardNext = _combatInput?.CurrentState.StreamlinedGuardPressed == true;
-        long baseStart = GC.GetAllocatedBytesForCurrentThread();
         base._PhysicsProcess(delta);
-        long baseAllocated = GC.GetAllocatedBytesForCurrentThread() - baseStart;
         if (weaponNext)
         {
             _tierACombat?.SetWeaponLoadout(WeaponIndex);
@@ -158,11 +155,6 @@ public partial class SiegeArenaController : SparringCourtyardController
         }
 
         UpdateTelemetry();
-        long tickAllocated = GC.GetAllocatedBytesForCurrentThread() - tickStart;
-        if (tickAllocated > 0)
-        {
-            Console.Error.WriteLine($"::error::Arena physics sections base={baseAllocated} total={tickAllocated}");
-        }
     }
 
     public override void _ExitTree()
