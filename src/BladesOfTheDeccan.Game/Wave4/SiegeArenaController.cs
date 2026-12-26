@@ -2,6 +2,7 @@ namespace BladesOfTheDeccan.Game.Wave4;
 
 using System;
 using BladesOfTheDeccan.Core.Audio;
+using BladesOfTheDeccan.Core.Combat;
 using BladesOfTheDeccan.Core.Crowd;
 using BladesOfTheDeccan.Core.Input;
 using BladesOfTheDeccan.Core.Squad;
@@ -26,6 +27,9 @@ public partial class SiegeArenaController : SparringCourtyardController
     private readonly GuardPerceptionSystem _perception;
     private readonly GuardPerceptionInput[] _perceptionInputs = new GuardPerceptionInput[GuardCount];
     private readonly MavlaUnitFrame[] _unitFrames = new MavlaUnitFrame[SquadUnitCount];
+    private readonly NumericsVector3[] _tierAPositions = new NumericsVector3[SiegeCombatPool.Capacity];
+    private readonly bool[] _tierAActive = new bool[SiegeCombatPool.Capacity];
+    private SiegeCombatPool? _tierACombat;
     private ConcentricCrowdEngine? _crowd;
     private MavlaSquadStateMachine? _squad;
     private SiegeArenaSceneBuilder? _sceneBuilder;
@@ -73,12 +77,16 @@ public partial class SiegeArenaController : SparringCourtyardController
     /// <summary>Gets the latest F3 telemetry text for release smoke tests.</summary>
     public string TelemetryText => _telemetry?.TelemetryText ?? string.Empty;
 
+    /// <summary>Gets managed bytes allocated by the latest arena physics callback.</summary>
+    public long LastPhysicsAllocatedBytes { get; private set; }
+
     public override void _Ready()
     {
         Root = this;
         base._Ready();
         _combatInput = GetNode<CombatInputController>("CombatInputController");
         _crowd = new ConcentricCrowdEngine(new CrowdConfiguration(20, 100, 100, 20, 60, UseSiegeBands: true));
+        _tierACombat = new SiegeCombatPool(AttackTokens);
         _squad = new MavlaSquadStateMachine(
             SquadUnitCount,
             _lights,
@@ -98,7 +106,32 @@ public partial class SiegeArenaController : SparringCourtyardController
 
     public override void _PhysicsProcess(double delta)
     {
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        try
+        {
+            PhysicsTick(delta);
+        }
+        finally
+        {
+            LastPhysicsAllocatedBytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+    }
+
+    private void PhysicsTick(double delta)
+    {
+        bool weaponNext = _combatInput?.CurrentState.WeaponNextPressed == true;
+        bool guardNext = _combatInput?.CurrentState.StreamlinedGuardPressed == true;
         base._PhysicsProcess(delta);
+        if (weaponNext)
+        {
+            _tierACombat?.SetWeaponLoadout(WeaponIndex);
+        }
+
+        if (guardNext)
+        {
+            _tierACombat?.SetStreamlinedGuard(PlayerSnapshot.StreamlinedGuard);
+        }
+
         if (!_initialized || _disposed || _crowd is null || _squad is null || _sceneBuilder is null)
         {
             return;
@@ -110,6 +143,7 @@ public partial class SiegeArenaController : SparringCourtyardController
             ? NumericsVector3.Zero
             : ToNumerics(Player.GlobalPosition);
         _crowd.Tick(step, focus);
+        UpdateTierACombat(step);
         UpdateSquad(step, focus);
         UpdatePerception(step, focus);
         _sceneBuilder.UpdateBanners(_crowd.Banners);
@@ -132,14 +166,7 @@ public partial class SiegeArenaController : SparringCourtyardController
 
         _disposed = true;
         _initialized = false;
-        if (_sceneBuilder is not null)
-        {
-            foreach (VatCrowdMultiMesh3D renderer in _sceneBuilder.Renderers)
-            {
-                renderer.DrainWorker();
-            }
-        }
-
+        DrainWorkers();
         _acoustics.Clear();
         _lights.Clear();
         _squad?.Reset();
@@ -158,8 +185,10 @@ public partial class SiegeArenaController : SparringCourtyardController
         }
 
         _preset = Math.Clamp(fighterCount, SmallPreset, LargePreset);
+        DrainWorkers();
         ResetEncounter();
         _crowd.Reset();
+        _tierACombat?.Reset();
         _squad.Reset();
         _acoustics.Clear();
         _lastSalvoCount = 0;
@@ -188,10 +217,19 @@ public partial class SiegeArenaController : SparringCourtyardController
     }
 
     /// <summary>Cycles the four data-driven weapon loadouts used by player and enemy duelists.</summary>
-    public void SelectNextWeapon() => SelectWeapon((WeaponIndex + 1) % 4);
+    public void SelectNextWeapon()
+    {
+        int next = (WeaponIndex + 1) % 4;
+        SelectWeapon(next);
+        _tierACombat?.SetWeaponLoadout(next);
+    }
 
     /// <summary>Toggles the existing Streamlined Guard accessibility mode.</summary>
-    public void ToggleGuard() => ToggleStreamlinedGuard();
+    public void ToggleGuard()
+    {
+        ToggleStreamlinedGuard();
+        _tierACombat?.SetStreamlinedGuard(PlayerSnapshot.StreamlinedGuard);
+    }
 
     /// <summary>Applies one of the retained Low–Ultra graphics presets.</summary>
     public void SetGraphicsQuality(GraphicsQuality quality) => _graphics?.SetQuality(quality);
@@ -335,6 +373,46 @@ public partial class SiegeArenaController : SparringCourtyardController
         float angle = fighterId * 2.399963f;
         float radius = 65.0f + ((fighterId % 8) * 7.0f);
         return new NumericsVector3(MathF.Cos(angle) * radius, 0.0f, MathF.Sin(angle) * radius);
+    }
+
+    private void UpdateTierACombat(float delta)
+    {
+        if (_crowd is null || _tierACombat is null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < SiegeCombatPool.Capacity; index++)
+        {
+            CrowdFighter fighter = _crowd.GetFighter(index);
+            _tierAPositions[index] = fighter.Position;
+            _tierAActive[index] = fighter.IsActive && fighter.Tier == BattlefieldTier.TierA;
+        }
+
+        _tierACombat.Update(delta, _tierAPositions, _tierAActive);
+        for (int index = 0; index < SiegeCombatPool.Capacity; index++)
+        {
+            if (!_tierAActive[index])
+            {
+                continue;
+            }
+
+            CrowdFighter fighter = _crowd.GetFighter(index);
+            _crowd.SetFighterPose(index, _tierACombat.GetPosition(index), fighter.Velocity, fighter.Heading);
+        }
+    }
+
+    private void DrainWorkers()
+    {
+        if (_sceneBuilder is null)
+        {
+            return;
+        }
+
+        foreach (VatCrowdMultiMesh3D renderer in _sceneBuilder.Renderers)
+        {
+            renderer.DrainWorker();
+        }
     }
 
     private void RefreshPresentation()
