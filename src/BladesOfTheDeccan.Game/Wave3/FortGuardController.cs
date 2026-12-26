@@ -163,11 +163,11 @@ public sealed class FortGuardController
 
                 if (eventData.Kind == AcousticEventKind.SwordClash && eventData.Loudness >= 0.55f)
                 {
-                    _agents[index].Alert(ToGodot(eventData.Position));
+                    _agents[index].Alert(eventData.Position);
                 }
                 else
                 {
-                    _agents[index].Investigate(ToGodot(eventData.Position));
+                    _agents[index].Investigate(eventData.Position);
                 }
             }
 
