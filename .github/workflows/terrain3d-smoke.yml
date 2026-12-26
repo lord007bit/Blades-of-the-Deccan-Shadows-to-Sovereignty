@@ -33,30 +33,7 @@ jobs:
           python-version: '3.11'
       - name: Download and verify Terrain3D 1.1.0
         shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-import hashlib
-import os
-from pathlib import Path
-from urllib.request import urlopen
-import zipfile
-
-url = 'https://github.com/TokisanGames/Terrain3D/releases/download/v1.1.0-stable/Terrain3D_v1.1.0-stable.zip'
-expected = '51b78bc758f5759cbc8eaaab14e5cf4e8661717e265fdd760f5abf945f15b243'
-archive = Path(os.environ['RUNNER_TEMP']) / 'terrain3d-1.1.0.zip'
-with urlopen(url, timeout=180) as response, archive.open('wb') as stream:
-    while chunk := response.read(1024 * 1024):
-        stream.write(chunk)
-actual = hashlib.sha256(archive.read_bytes()).hexdigest()
-if actual != expected:
-    raise SystemExit(f'Terrain3D checksum mismatch: expected {expected}, got {actual}')
-target = Path(os.environ['RUNNER_TEMP']) / 'terrain3d-release'
-target.mkdir(parents=True, exist_ok=True)
-with zipfile.ZipFile(archive) as bundle:
-    bundle.extractall(target)
-print(f'Verified Terrain3D archive: {archive.stat().st_size} bytes, SHA-256 {actual}')
-PY
+        run: python3 tools/download_terrain3d.py --output "$RUNNER_TEMP/terrain3d-release"
       - name: Prepare isolated no-script smoke project
         shell: bash
         run: python3 tools/terrain3d_smoke.py prepare --release-root "$RUNNER_TEMP/terrain3d-release" --output "$RUNNER_TEMP/terrain3d-smoke"
