@@ -77,7 +77,7 @@ def cylinder(
 def weapon_root(name: str, weapon_id: str, x: float) -> bpy.types.Object:
     root = empty(name)
     root["weapon_id"] = weapon_id
-    root["socket_name"] = "WeaponSocket"
+    root["socket_name"] = f"WeaponSocket_{weapon_id}"
     root.location.x = x
     return root
 
@@ -93,8 +93,8 @@ def add_weapon_parts(
     cube("Blade", (0.0, 0.0, 0.20), (width, 0.055, length), blade, root)
     cube("Guard", (0.0, 0.0, -length * 0.5 - 0.04), (width * 3.0, 0.10, 0.08), grip, root)
     cylinder("Grip", (0.0, 0.0, -length * 0.5 - 0.28), 0.055, 0.42, grip, root, vertices=12)
-    empty("WeaponSocket", root, (0.0, 0.0, -length * 0.5 - 0.52))
-    empty("GripSocket", root, (0.0, 0.0, -length * 0.5 - 0.28))
+    empty(root["socket_name"], root, (0.0, 0.0, -length * 0.5 - 0.52))
+    empty(f"GripSocket_{root['weapon_id']}", root, (0.0, 0.0, -length * 0.5 - 0.28))
     if shield:
         cylinder("Dhaal", (0.0, 0.12, -length * 0.5 - 0.10), 0.30, 0.055, grip, root, vertices=20)
 
