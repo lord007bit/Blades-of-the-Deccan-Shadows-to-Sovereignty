@@ -77,17 +77,27 @@ jobs:
             exit 2
           fi
           mkdir -p "$(dirname "$OUTPUT")"
-          "$BLENDER_BIN" --background --python "$RECIPE" -- --output "$OUTPUT"
-          if [ "$COMMIT_OUTPUT" = "true" ]; then
-            case "$OUTPUT" in
-              assets/*) ;;
-              *) echo 'Committed outputs must be under assets/' >&2; exit 2 ;;
-            esac
-            python3 tools/record_asset.py --path "$OUTPUT" --source "Headless Blender 4.5.0 recipe: $RECIPE" --license 'Self-authored' --approval 'autonomous Tier 2 procedural bake' --notes 'Lean runtime output; raw authoring inputs remain gitignored'
-            git add "$OUTPUT" docs/assets/ASSET_MANIFEST.md docs/assets/LICENSES.md
+          if [ "$RECIPE" = 'tools/blender_wave4a.py' ]; then
+            "$BLENDER_BIN" --background --python "$RECIPE" -- --output-dir assets
+            python3 tools/register_wave4a_assets.py --repo-root . --require
+            git add assets/blockout/wave4a_*.glb assets/textures/vat/wave4a_*.png docs/assets/ASSET_MANIFEST.md docs/assets/WAVE4A_BAKES.md
+          else
+            "$BLENDER_BIN" --background --python "$RECIPE" -- --output "$OUTPUT"
+            if [ "$COMMIT_OUTPUT" = "true" ]; then
+              case "$OUTPUT" in
+                assets/*) ;;
+                *) echo 'Committed outputs must be under assets/' >&2; exit 2 ;;
+              esac
+              python3 tools/record_asset.py --path "$OUTPUT" --source "Headless Blender 4.5.0 recipe: $RECIPE" --license 'Self-authored' --approval 'autonomous Tier 2 procedural bake' --notes 'Lean runtime output; raw authoring inputs remain gitignored'
+              git add "$OUTPUT" docs/assets/ASSET_MANIFEST.md docs/assets/LICENSES.md
+            fi
           fi
       - name: Validate output and repository policy
-        run: python3 tools/validate_docs_and_manifest.py --repo-root .
+        run: |
+          if [ "$RECIPE" = 'tools/blender_wave4a.py' ]; then
+            python3 tools/register_wave4a_assets.py --repo-root . --check
+          fi
+          python3 tools/validate_docs_and_manifest.py --repo-root .
       - name: Commit and push lean bake output
         if: inputs.commit_output
         run: |

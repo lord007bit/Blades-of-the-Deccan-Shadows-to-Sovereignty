@@ -11,6 +11,8 @@ public partial class ShaderCompileProbe : Node
         {
             "res://shaders/monsoon_wet_stone.gdshader",
             "res://shaders/rain_sheen.gdshader",
+            "res://shaders/vat_crowd.gdshader",
+            "res://shaders/bhagwa_banner_wind.gdshader",
         };
         foreach (string path in paths)
         {
@@ -25,7 +27,7 @@ public partial class ShaderCompileProbe : Node
             _ = shader.GetShaderUniformList();
         }
 
-        GD.Print("Monsoon wet-stone and rain-sheen shaders loaded in headless Godot.");
+        GD.Print("Monsoon, rain-sheen, VAT crowd, and Bhagwa banner shaders loaded in headless Godot.");
         GetTree().Quit(0);
     }
 }

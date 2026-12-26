@@ -26,6 +26,19 @@ REQUIRED_ASSETS = (
     "fonts/OFL.txt",
 )
 
+# Wave 4A outputs are optional until the manual Tier 2 bake has committed them.
+WAVE4A_ASSETS = tuple(
+    f"blockout/wave4a_{slug}.glb"
+    for slug in ("mavla_swordsman", "mavla_ranged", "enemy_swordsman", "enemy_spearman")
+) + tuple(
+    f"textures/vat/wave4a_{slug}_vat.png"
+    for slug in ("mavla_swordsman", "mavla_ranged", "enemy_swordsman", "enemy_spearman")
+) + (
+    "blockout/wave4a_bhagwa_banners.glb",
+    "blockout/wave4a_siege_props.glb",
+    "textures/vat/wave4a_bhagwa_banner.png",
+)
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -43,6 +56,17 @@ def main() -> int:
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
         print(f"Staged {relative} ({source.stat().st_size} bytes)")
+
+    for relative in WAVE4A_ASSETS:
+        source = source_root.joinpath(*relative.split("/"))
+        if not source.is_file():
+            continue
+        if source.stat().st_size == 0:
+            raise SystemExit(f"Wave 4A runtime asset is empty: {source}")
+        destination = destination_root.joinpath(*relative.split("/"))
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, destination)
+        print(f"Staged Wave 4A {relative} ({source.stat().st_size} bytes)")
     return 0
 
 
