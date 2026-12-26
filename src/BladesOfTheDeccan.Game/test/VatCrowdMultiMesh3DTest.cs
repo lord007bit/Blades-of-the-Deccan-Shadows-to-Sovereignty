@@ -20,9 +20,10 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
         try
         {
             crowd.SetPhysicsProcess(false);
-            if (crowd.Capacity != 180 || crowd.Multimesh is null
-                || crowd.Multimesh.InstanceCount != 180
-                || !crowd.Multimesh.UseColors || !crowd.Multimesh.UseCustomData)
+            MultiMesh? multiMesh = crowd.Multimesh;
+            if (crowd.Capacity != 180 || multiMesh is null
+                || multiMesh.InstanceCount != 180
+                || !multiMesh.UseColors || !multiMesh.UseCustomData)
             {
                 throw new InvalidOperationException("VAT crowd did not preallocate its fixed MultiMesh contract.");
             }
@@ -44,7 +45,7 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
                 throw new InvalidOperationException("Tier B worker batches did not complete.");
             }
 
-            if (crowd.Multimesh.InstanceCount != 180
+            if (multiMesh is null || multiMesh.InstanceCount != 180
                 || crowd.BufferCapacity != 180 * 20)
             {
                 throw new InvalidOperationException("Combat changed the fixed VAT buffer allocation.");
