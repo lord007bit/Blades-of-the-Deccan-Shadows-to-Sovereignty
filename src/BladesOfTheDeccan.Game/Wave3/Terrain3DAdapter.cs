@@ -41,12 +41,29 @@ public partial class Terrain3DAdapter : Node3D
     public void Build()
     {
         HoleSampleCount = 0;
+        UsesNativeTerrain = false;
         if (!ClassDB.ClassExists("Terrain3D") || !ClassDB.CanInstantiate("Terrain3D"))
         {
             BuildFallback();
             return;
         }
 
+        try
+        {
+            BuildNative();
+        }
+        catch (InvalidOperationException error)
+        {
+            UseFallbackAfterNativeError(error);
+        }
+        catch (ArgumentException error)
+        {
+            UseFallbackAfterNativeError(error);
+        }
+    }
+
+    private void BuildNative()
+    {
         GodotObject terrainObject = ClassDB.Instantiate("Terrain3D").AsGodotObject();
         NativeTerrain = terrainObject as Node3D
             ?? throw new InvalidOperationException("Terrain3D did not create a Node3D.");
@@ -55,7 +72,8 @@ public partial class Terrain3DAdapter : Node3D
         NativeTerrain.Set("vertex_spacing", VertexSpacing);
         AddChild(NativeTerrain);
 
-        GodotObject data = NativeTerrain.Get("data").AsGodotObject();
+        GodotObject data = NativeTerrain.Get("data").AsGodotObject()
+            ?? throw new InvalidOperationException("Terrain3D did not provide its data object.");
         int sampleCount = Math.Max(3, (int)MathF.Ceiling(TerrainSizeMeters / VertexSpacing) + 1);
         Image heights = Image.CreateEmpty(sampleCount, sampleCount, false, Image.Format.Rf);
         float halfExtent = TerrainSizeMeters * 0.5f;
@@ -69,8 +87,13 @@ public partial class Terrain3DAdapter : Node3D
             }
         }
 
-        var images = new Godot.Collections.Array { heights, new Variant(), new Variant() };
+        var images = new Godot.Collections.Array<Image> { heights, null!, null! };
         data.Call("import_images", images, Vector3.Zero, 0.0f, 1.0f);
+        if (data.Call("get_region_count").AsInt32() <= 0)
+        {
+            throw new InvalidOperationException("Terrain3D did not import the heightfield.");
+        }
+
         for (int x = 0; x < sampleCount; x++)
         {
             float worldX = -halfExtent + (x * VertexSpacing);
@@ -86,9 +109,33 @@ public partial class Terrain3DAdapter : Node3D
             }
         }
 
-        data.Call("update_maps", 1, false);
+        if (HoleSampleCount <= 0)
+        {
+            throw new InvalidOperationException("Terrain3D did not create cave hole samples.");
+        }
+
+        data.Call("update_maps", 1, false, false);
         ConfigureNativeMaterial();
         UsesNativeTerrain = true;
+    }
+
+    private void UseFallbackAfterNativeError(Exception error)
+    {
+        GD.PushWarning($"Terrain3D native initialization failed; using procedural fallback: {error.Message}");
+        HoleSampleCount = 0;
+        UsesNativeTerrain = false;
+        if (NativeTerrain is not null)
+        {
+            if (NativeTerrain.GetParent() == this)
+            {
+                RemoveChild(NativeTerrain);
+            }
+
+            NativeTerrain.Free();
+            NativeTerrain = null;
+        }
+
+        BuildFallback();
     }
 
     private void ConfigureNativeMaterial()
@@ -98,7 +145,8 @@ public partial class Terrain3DAdapter : Node3D
             return;
         }
 
-        GodotObject material = NativeTerrain.Get("material").AsGodotObject();
+        GodotObject material = NativeTerrain.Get("material").AsGodotObject()
+            ?? throw new InvalidOperationException("Terrain3D did not provide its material.");
         material.Set("world_background", 0);
         material.Set("auto_shader_enabled", true);
         Texture2D? basalt = GD.Load<Texture2D>(
@@ -109,10 +157,12 @@ public partial class Terrain3DAdapter : Node3D
             return;
         }
 
-        GodotObject textureAsset = ClassDB.Instantiate("Terrain3DTextureAsset").AsGodotObject();
+        GodotObject textureAsset = ClassDB.Instantiate("Terrain3DTextureAsset").AsGodotObject()
+            ?? throw new InvalidOperationException("Terrain3D did not create a texture asset.");
         textureAsset.Set("name", "Basalt");
         textureAsset.Set("albedo_texture", basalt);
-        GodotObject assets = NativeTerrain.Get("assets").AsGodotObject();
+        GodotObject assets = NativeTerrain.Get("assets").AsGodotObject()
+            ?? throw new InvalidOperationException("Terrain3D did not provide its asset list.");
         assets.Call("set_texture_asset", 0, textureAsset);
     }
 
