@@ -132,7 +132,9 @@ def measure(root: Path, require: bool) -> list[dict]:
                 if not 1500 <= triangles <= 3000:
                     raise ValueError(f"{relative}: {triangles} triangles outside 1500–3000")
                 record["triangles"] = triangles
-                record["texture"] = f"assets/textures/vat/wave4a_{slug}_vat.png"
+                atlas_relative = f"assets/textures/vat/wave4a_{slug}_vat.png"
+                atlas_width, atlas_height = png_size(root / atlas_relative)
+                record["texture"] = f"{atlas_relative} ({atlas_width}x{atlas_height})"
         elif relative.suffix == ".glb":
             record["texture"] = "procedural geometry"
         else:
@@ -148,7 +150,7 @@ def measure(root: Path, require: bool) -> list[dict]:
 def notes(record: dict) -> str:
     details = [f"{record['bytes']} bytes", f"sha256:{record['sha256']}"]
     if record["triangles"] is not None:
-        details.insert(0, f"{record['triangles']} triangles; 24-frame VAT")
+        details.insert(0, f"{record['triangles']} triangles; 24-frame VAT; {record['texture']}")
     else:
         details.insert(0, str(record["texture"]))
     return "; ".join(details)

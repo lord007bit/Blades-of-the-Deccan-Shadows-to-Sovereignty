@@ -52,7 +52,7 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     public Texture2D? VatTexture { get; set; }
 
     /// <summary>Gets the fixed pooled capacity; it never grows during combat.</summary>
-    public int Capacity => PoolCapacity;
+    public int Capacity => _renderIds.Length;
 
     /// <summary>Gets the fixed managed bulk-buffer capacity in floats.</summary>
     public int BufferCapacity => _renderBuffer.Length;
@@ -83,7 +83,14 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
         VatTexture = texture;
         if (_material is not null && GodotObject.IsInstanceValid(_material))
         {
-            _material.SetShaderParameter("vat_texture", texture);
+            if (texture is null)
+            {
+                _material.SetShaderParameter("vat_texture", default(Variant));
+            }
+            else
+            {
+                _material.SetShaderParameter("vat_texture", texture);
+            }
         }
     }
 
@@ -97,9 +104,10 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
         Shader? shader = VatShader ?? GD.Load<Shader>("res://shaders/vat_crowd.gdshader");
         _material = new ShaderMaterial { Shader = shader };
         _ownsMaterial = true;
-        if (VatTexture is not null)
+        Texture2D? initialTexture = VatTexture;
+        if (initialTexture is not null)
         {
-            _material.SetShaderParameter("vat_texture", VatTexture);
+            _material.SetShaderParameter("vat_texture", initialTexture);
         }
 
         _multiMesh = new MultiMesh

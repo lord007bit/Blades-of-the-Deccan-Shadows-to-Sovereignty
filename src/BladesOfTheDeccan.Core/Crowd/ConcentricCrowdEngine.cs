@@ -259,8 +259,24 @@ public sealed class ConcentricCrowdEngine
         _demotionTime[index] += deltaSeconds;
         if (_demotionTime[index] >= DemoteHoldSeconds)
         {
-            ChangeTier(ref fighter, BattlefieldTier.TierB);
-            _demotionCount++;
+            BattlefieldTier previous = fighter.Tier;
+            if (_tierBCount < _tierBCapacity)
+            {
+                ChangeTier(ref fighter, BattlefieldTier.TierB);
+            }
+            else if (_tierCCount < _tierCCapacity)
+            {
+                ChangeTier(ref fighter, BattlefieldTier.TierC);
+            }
+            else
+            {
+                _demotionTime[index] = 0.0f;
+            }
+
+            if (fighter.Tier != previous)
+            {
+                _demotionCount++;
+            }
         }
     }
 

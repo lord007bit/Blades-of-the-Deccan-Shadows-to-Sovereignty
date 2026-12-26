@@ -92,6 +92,19 @@ public sealed class ConcentricCrowdTests
     }
 
     [Fact]
+    public void DemotionDoesNotOverflowAFullTierB()
+    {
+        var engine = new ConcentricCrowdEngine();
+        engine.SetFighterPose(0, new Vector3(100.0f, 0.0f, 0.0f), Vector3.Zero, -Vector3.UnitZ);
+        engine.Tick(1.30f, Vector3.Zero);
+
+        Assert.Equal(19, engine.Snapshot.TierACount);
+        Assert.Equal(120, engine.Snapshot.TierBCount);
+        Assert.Equal(1, engine.Snapshot.TierCCount);
+        Assert.Equal(1, engine.Snapshot.TierADemotions);
+    }
+
+    [Fact]
     public void ReserveAndArrowPoolsReuseSlotsWithoutGrowth()
     {
         var engine = new ConcentricCrowdEngine();
