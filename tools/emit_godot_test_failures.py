@@ -23,7 +23,7 @@ def main() -> int:
     failures = [line for line in lines if FAILURE.search(line)]
     if not failures:
         failures = lines[-40:]
-    for line in failures[-80:]:
+    for line in failures[:80]:
         print(f"::error::{annotate(line)}")
     return 0
 
