@@ -52,25 +52,7 @@ public sealed class SiegeArenaSmokeTest : TestClass
 
             arena._PhysicsProcess(0.016);
             await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
-            if (instance.GetNodeOrNull("SiegeHud") is not SiegeHud hud
-                || !hud.ControlsText.Contains("Volley", StringComparison.Ordinal)
-                || !hud.StatusText.Contains("TIERS", StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException("The siege HUD surfaces are incomplete.");
-            }
-
-            if (instance.GetNodeOrNull("F3TelemetryOverlay") is not F3TelemetryOverlay telemetry)
-            {
-                throw new InvalidOperationException("Release F3 telemetry is missing from the siege scene.");
-            }
-
-            telemetry.Visible = true;
-            telemetry._Process(0.3);
-            if (!telemetry.TelemetryText.Contains("Tier A promotions/demotions:", StringComparison.Ordinal)
-                || !telemetry.TelemetryText.Contains("GC allocated B/frame:", StringComparison.Ordinal))
-            {
-                throw new InvalidOperationException("Wave 4B telemetry counters are missing.");
-            }
+            VerifyHudAndTelemetry(instance);
         }
         finally
         {
@@ -83,6 +65,29 @@ public sealed class SiegeArenaSmokeTest : TestClass
             throw new InvalidOperationException(
                 $"Siege teardown changed orphan count from {orphansBefore} to {orphansAfter}."
             );
+        }
+    }
+
+    private static void VerifyHudAndTelemetry(Node instance)
+    {
+        if (instance.GetNodeOrNull("SiegeHud") is not SiegeHud hud
+            || !hud.ControlsText.Contains("Volley", StringComparison.Ordinal)
+            || !hud.StatusText.Contains("TIERS", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The siege HUD surfaces are incomplete.");
+        }
+
+        if (instance.GetNodeOrNull("F3TelemetryOverlay") is not F3TelemetryOverlay telemetry)
+        {
+            throw new InvalidOperationException("Release F3 telemetry is missing from the siege scene.");
+        }
+
+        telemetry.Visible = true;
+        telemetry._Process(0.3);
+        if (!telemetry.TelemetryText.Contains("Tier A promotions/demotions:", StringComparison.Ordinal)
+            || !telemetry.TelemetryText.Contains("GC allocated B/frame:", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("Wave 4B telemetry counters are missing.");
         }
     }
 
