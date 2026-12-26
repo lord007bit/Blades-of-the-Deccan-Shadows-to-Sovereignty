@@ -282,6 +282,11 @@ public sealed class CombatStateMachine
             _parryRemaining = MathF.Max(0.0f, _parryRemaining - deltaSeconds);
         }
 
+        AdvancePhaseTimers(deltaSeconds);
+    }
+
+    private void AdvancePhaseTimers(float deltaSeconds)
+    {
         float remaining = deltaSeconds;
         int transitions = 0;
         while (remaining > 0.0f && transitions++ < 8)
@@ -362,21 +367,7 @@ public sealed class CombatStateMachine
 
         if (_blockHeld && !_streamlinedGuard && _blockDirection == move.Direction)
         {
-            float stability = MathF.Max(0.1f, _weapon.BlockStability);
-            float blockedDamage = damage * _tuning.BlockDamageMultiplier / stability;
-            float blockedPosture = postureDamage * _tuning.BlockPostureMultiplier / stability;
-            CombatResolution blocked = ApplyIncoming(
-                blockedDamage,
-                blockedPosture,
-                CombatOutcome.Blocked,
-                telegraph
-            );
-            if (blocked.Outcome == CombatOutcome.PostureBreak)
-            {
-                return blocked;
-            }
-
-            return blocked;
+            return ResolveBlockedIncoming(damage, postureDamage, telegraph);
         }
 
         return ApplyIncoming(damage, postureDamage, CombatOutcome.Hit, telegraph);
@@ -478,32 +469,32 @@ public sealed class CombatStateMachine
             throw new ArgumentException("Weapon id is required.", nameof(weapon));
         }
 
-        ValidatePositive(weapon.Damage, nameof(weapon.Damage));
-        ValidatePositive(weapon.ReachMeters, nameof(weapon.ReachMeters));
-        ValidateNonNegative(weapon.WindupSeconds, nameof(weapon.WindupSeconds));
-        ValidateNonNegative(weapon.ActiveSeconds, nameof(weapon.ActiveSeconds));
-        ValidateNonNegative(weapon.RecoverySeconds, nameof(weapon.RecoverySeconds));
-        ValidateNonNegative(weapon.PostureDamage, nameof(weapon.PostureDamage));
-        ValidatePositive(weapon.BlockStability, nameof(weapon.BlockStability));
-        ValidatePositive(weapon.ParryWindowSeconds, nameof(weapon.ParryWindowSeconds));
-        ValidateNonNegative(weapon.MomentumDamageScale, nameof(weapon.MomentumDamageScale));
-        ValidateNonNegative(weapon.MomentumPostureScale, nameof(weapon.MomentumPostureScale));
+        ValidatePositive(weapon.Damage, nameof(weapon));
+        ValidatePositive(weapon.ReachMeters, nameof(weapon));
+        ValidateNonNegative(weapon.WindupSeconds, nameof(weapon));
+        ValidateNonNegative(weapon.ActiveSeconds, nameof(weapon));
+        ValidateNonNegative(weapon.RecoverySeconds, nameof(weapon));
+        ValidateNonNegative(weapon.PostureDamage, nameof(weapon));
+        ValidatePositive(weapon.BlockStability, nameof(weapon));
+        ValidatePositive(weapon.ParryWindowSeconds, nameof(weapon));
+        ValidateNonNegative(weapon.MomentumDamageScale, nameof(weapon));
+        ValidateNonNegative(weapon.MomentumPostureScale, nameof(weapon));
     }
 
     private static void ValidateTuning(CombatTuning tuning)
     {
-        ValidatePositive(tuning.MaxHealth, nameof(tuning.MaxHealth));
-        ValidatePositive(tuning.MaxPosture, nameof(tuning.MaxPosture));
-        ValidatePositive(tuning.ParryWindowSeconds, nameof(tuning.ParryWindowSeconds));
-        ValidateNonNegative(tuning.BlockDamageMultiplier, nameof(tuning.BlockDamageMultiplier));
-        ValidateNonNegative(tuning.BlockPostureMultiplier, nameof(tuning.BlockPostureMultiplier));
-        ValidatePositive(tuning.PostureBreakSeconds, nameof(tuning.PostureBreakSeconds));
-        ValidateNonNegative(tuning.HitstopSeconds, nameof(tuning.HitstopSeconds));
-        ValidateNonNegative(tuning.ParryHitstopSeconds, nameof(tuning.ParryHitstopSeconds));
-        ValidatePositive(tuning.MomentumRampSeconds, nameof(tuning.MomentumRampSeconds));
-        ValidatePositive(tuning.MomentumDecaySeconds, nameof(tuning.MomentumDecaySeconds));
-        ValidateNonNegative(tuning.MaxMomentumDamageBonus, nameof(tuning.MaxMomentumDamageBonus));
-        ValidateNonNegative(tuning.MaxMomentumPostureBonus, nameof(tuning.MaxMomentumPostureBonus));
+        ValidatePositive(tuning.MaxHealth, nameof(tuning));
+        ValidatePositive(tuning.MaxPosture, nameof(tuning));
+        ValidatePositive(tuning.ParryWindowSeconds, nameof(tuning));
+        ValidateNonNegative(tuning.BlockDamageMultiplier, nameof(tuning));
+        ValidateNonNegative(tuning.BlockPostureMultiplier, nameof(tuning));
+        ValidatePositive(tuning.PostureBreakSeconds, nameof(tuning));
+        ValidateNonNegative(tuning.HitstopSeconds, nameof(tuning));
+        ValidateNonNegative(tuning.ParryHitstopSeconds, nameof(tuning));
+        ValidatePositive(tuning.MomentumRampSeconds, nameof(tuning));
+        ValidatePositive(tuning.MomentumDecaySeconds, nameof(tuning));
+        ValidateNonNegative(tuning.MaxMomentumDamageBonus, nameof(tuning));
+        ValidateNonNegative(tuning.MaxMomentumPostureBonus, nameof(tuning));
     }
 
     private static void ValidateMove(AttackMoveContract move)
@@ -514,12 +505,12 @@ public sealed class CombatStateMachine
             throw new ArgumentException("Attack move id is required.", nameof(move));
         }
 
-        ValidateNonNegative(move.DamageMultiplier, nameof(move.DamageMultiplier));
-        ValidateNonNegative(move.PostureMultiplier, nameof(move.PostureMultiplier));
-        ValidateNonNegative(move.WindupSeconds, nameof(move.WindupSeconds));
-        ValidateNonNegative(move.ActiveSeconds, nameof(move.ActiveSeconds));
-        ValidateNonNegative(move.RecoverySeconds, nameof(move.RecoverySeconds));
-        ValidateNonNegative(move.HitstopSeconds, nameof(move.HitstopSeconds));
+        ValidateNonNegative(move.DamageMultiplier, nameof(move));
+        ValidateNonNegative(move.PostureMultiplier, nameof(move));
+        ValidateNonNegative(move.WindupSeconds, nameof(move));
+        ValidateNonNegative(move.ActiveSeconds, nameof(move));
+        ValidateNonNegative(move.RecoverySeconds, nameof(move));
+        ValidateNonNegative(move.HitstopSeconds, nameof(move));
     }
 
     private static void ValidateDirection(CombatDirection direction)
@@ -582,6 +573,18 @@ public sealed class CombatStateMachine
                 _phaseRemaining = 0.0f;
                 break;
         }
+    }
+
+    private CombatResolution ResolveBlockedIncoming(
+        float damage,
+        float postureDamage,
+        CombatTelegraph telegraph
+    )
+    {
+        float stability = MathF.Max(0.1f, _weapon.BlockStability);
+        float blockedDamage = damage * _tuning.BlockDamageMultiplier / stability;
+        float blockedPosture = postureDamage * _tuning.BlockPostureMultiplier / stability;
+        return ApplyIncoming(blockedDamage, blockedPosture, CombatOutcome.Blocked, telegraph);
     }
 
     private CombatResolution ApplyIncoming(

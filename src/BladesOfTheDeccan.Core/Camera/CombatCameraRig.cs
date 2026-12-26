@@ -3,34 +3,6 @@ namespace BladesOfTheDeccan.Core.Camera;
 using System;
 using System.Numerics;
 
-/// <summary>Pure C# input for the third-person combat camera.</summary>
-/// <param name="LookDelta">Mouse or right-stick look delta.</param>
-/// <param name="FocusPosition">Player focus point in world space.</param>
-/// <param name="TargetPosition">Current lock-on target position.</param>
-/// <param name="HasTarget">Whether a valid lock-on target exists.</param>
-/// <param name="ToggleLockOn">Whether lock-on was toggled this frame.</param>
-/// <param name="DeltaSeconds">Elapsed frame time.</param>
-/// <param name="Sensitivity">Radians per look-delta unit.</param>
-public readonly record struct CombatCameraInput(
-    Vector2 LookDelta,
-    Vector3 FocusPosition,
-    Vector3 TargetPosition,
-    bool HasTarget,
-    bool ToggleLockOn,
-    float DeltaSeconds,
-    float Sensitivity
-);
-
-/// <summary>Engine-independent camera transform values.</summary>
-/// <param name="Position">World-space camera position.</param>
-/// <param name="Forward">Normalized look direction.</param>
-/// <param name="Up">Normalized up direction.</param>
-public readonly record struct CombatCameraPose(
-    Vector3 Position,
-    Vector3 Forward,
-    Vector3 Up
-);
-
 /// <summary>
 /// Deterministic third-person orbit and lock-on camera math.
 /// It has no Godot dependency; a Godot adapter applies the resulting pose.
@@ -100,12 +72,12 @@ public sealed class CombatCameraRig
     {
         if (float.IsNaN(input.DeltaSeconds) || float.IsInfinity(input.DeltaSeconds) || input.DeltaSeconds < 0.0f)
         {
-            throw new ArgumentOutOfRangeException(nameof(input.DeltaSeconds));
+            throw new ArgumentOutOfRangeException(nameof(input));
         }
 
         if (float.IsNaN(input.Sensitivity) || float.IsInfinity(input.Sensitivity) || input.Sensitivity < 0.0f)
         {
-            throw new ArgumentOutOfRangeException(nameof(input.Sensitivity));
+            throw new ArgumentOutOfRangeException(nameof(input));
         }
 
         _focus = input.FocusPosition + new Vector3(0.0f, _height, 0.0f);

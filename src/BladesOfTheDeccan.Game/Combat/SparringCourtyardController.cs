@@ -352,58 +352,66 @@ public partial class SparringCourtyardController : Node
 
         for (int index = 0; index < _enemies.Length; index++)
         {
-            if (_enemyHealth[index] <= 0.0f)
+            if (_enemyHealth[index] > 0.0f)
             {
-                continue;
+                UpdateEnemy(index, delta);
             }
+        }
+    }
 
-            _enemyTimer[index] -= delta;
-            int phase = _enemyPhase[index];
-            if (phase == 0 && _enemyTimer[index] <= 0.0f)
-            {
-                _enemyMove[index] = (_enemyMove[index] + 1) % _enemyMoves.Length;
-                _enemyPhase[index] = 1;
-                _enemyTimer[index] = _enemyMoves[_enemyMove[index]].WindupSeconds;
-                ShowTelegraph(_enemyMoves[_enemyMove[index]]);
-            }
-            else if (phase == 1 && _enemyTimer[index] <= 0.0f)
-            {
-                _enemyPhase[index] = 2;
-                _enemyTimer[index] = _enemyMoves[_enemyMove[index]].ActiveSeconds;
-                _enemyHitDone[index] = false;
-            }
+    private void UpdateEnemy(int index, float delta)
+    {
+        if (_combat is null)
+        {
+            return;
+        }
 
-            if (_enemyPhase[index] == 2)
+        _enemyTimer[index] -= delta;
+        int phase = _enemyPhase[index];
+        if (phase == 0 && _enemyTimer[index] <= 0.0f)
+        {
+            _enemyMove[index] = (_enemyMove[index] + 1) % _enemyMoves.Length;
+            _enemyPhase[index] = 1;
+            _enemyTimer[index] = _enemyMoves[_enemyMove[index]].WindupSeconds;
+            ShowTelegraph(_enemyMoves[_enemyMove[index]]);
+        }
+        else if (phase == 1 && _enemyTimer[index] <= 0.0f)
+        {
+            _enemyPhase[index] = 2;
+            _enemyTimer[index] = _enemyMoves[_enemyMove[index]].ActiveSeconds;
+            _enemyHitDone[index] = false;
+        }
+
+        if (_enemyPhase[index] == 2)
+        {
+            AttackMoveContract move = _enemyMoves[_enemyMove[index]];
+            if (!_enemyHitDone[index])
             {
-                AttackMoveContract move = _enemyMoves[_enemyMove[index]];
-                if (!_enemyHitDone[index])
+                CombatResolution resolution = _combat.ResolveIncomingAttack(
+                    move,
+                    18.0f * move.DamageMultiplier,
+                    12.0f * move.PostureMultiplier
+                );
+                _enemyHitDone[index] = true;
+                if (resolution.AttackerPostureDamage > 0.0f)
                 {
-                    CombatResolution resolution = _combat.ResolveIncomingAttack(
-                        move,
-                        18.0f * move.DamageMultiplier,
-                        12.0f * move.PostureMultiplier
+                    _enemyPosture[index] = MathF.Min(
+                        EnemyMaxPosture,
+                        _enemyPosture[index] + resolution.AttackerPostureDamage
                     );
-                    _enemyHitDone[index] = true;
-                    if (resolution.AttackerPostureDamage > 0.0f)
-                    {
-                        _enemyPosture[index] = MathF.Min(
-                            EnemyMaxPosture,
-                            _enemyPosture[index] + resolution.AttackerPostureDamage
-                        );
-                    }
                 }
+            }
 
-                if (_enemyTimer[index] <= 0.0f)
-                {
-                    _enemyPhase[index] = 3;
-                    _enemyTimer[index] = move.RecoverySeconds;
-                }
-            }
-            else if (_enemyPhase[index] == 3 && _enemyTimer[index] <= 0.0f)
+            if (_enemyTimer[index] <= 0.0f)
             {
-                _enemyPhase[index] = 0;
-                _enemyTimer[index] = 1.5f + (index * 0.25f);
+                _enemyPhase[index] = 3;
+                _enemyTimer[index] = move.RecoverySeconds;
             }
+        }
+        else if (_enemyPhase[index] == 3 && _enemyTimer[index] <= 0.0f)
+        {
+            _enemyPhase[index] = 0;
+            _enemyTimer[index] = 1.5f + (index * 0.25f);
         }
     }
 

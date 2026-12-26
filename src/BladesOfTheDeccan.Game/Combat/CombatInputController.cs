@@ -44,51 +44,8 @@ public partial class CombatInputController : Node
             Name(CombatInputAction.MoveBackward)
         );
 
-        CombatDirection attackDirection = CombatDirection.None;
-        bool attackPressed = false;
-        if (Input.IsActionJustPressed(Name(CombatInputAction.AttackLeft)))
-        {
-            attackDirection = CombatDirection.Left;
-            attackPressed = true;
-        }
-        else if (Input.IsActionJustPressed(Name(CombatInputAction.AttackRight)))
-        {
-            attackDirection = CombatDirection.Right;
-            attackPressed = true;
-        }
-        else if (Input.IsActionJustPressed(Name(CombatInputAction.AttackOverhead)))
-        {
-            attackDirection = CombatDirection.Overhead;
-            attackPressed = true;
-        }
-        else if (Input.IsActionJustPressed(Name(CombatInputAction.AttackThrust)))
-        {
-            attackDirection = CombatDirection.Thrust;
-            attackPressed = true;
-        }
-
-        CombatDirection blockDirection = CombatDirection.None;
-        bool blockHeld = false;
-        if (Input.IsActionPressed(Name(CombatInputAction.BlockLeft)))
-        {
-            blockDirection = CombatDirection.Left;
-            blockHeld = true;
-        }
-        else if (Input.IsActionPressed(Name(CombatInputAction.BlockRight)))
-        {
-            blockDirection = CombatDirection.Right;
-            blockHeld = true;
-        }
-        else if (Input.IsActionPressed(Name(CombatInputAction.BlockOverhead)))
-        {
-            blockDirection = CombatDirection.Overhead;
-            blockHeld = true;
-        }
-        else if (Input.IsActionPressed(Name(CombatInputAction.BlockThrust)))
-        {
-            blockDirection = CombatDirection.Thrust;
-            blockHeld = true;
-        }
+        bool attackPressed = TryReadAttack(out CombatDirection attackDirection);
+        CombatDirection blockDirection = ReadBlockDirection(out bool blockHeld);
 
         CurrentState = new CombatInputState(
             new System.Numerics.Vector2(move.X, move.Y),
@@ -100,6 +57,56 @@ public partial class CombatInputController : Node
             Input.IsActionJustPressed(Name(CombatInputAction.LockOn)),
             Input.IsActionJustPressed(Name(CombatInputAction.StreamlinedGuard))
         );
+    }
+
+    private bool TryReadAttack(out CombatDirection direction)
+    {
+        direction = CombatDirection.None;
+        if (Input.IsActionJustPressed(Name(CombatInputAction.AttackLeft)))
+        {
+            direction = CombatDirection.Left;
+        }
+        else if (Input.IsActionJustPressed(Name(CombatInputAction.AttackRight)))
+        {
+            direction = CombatDirection.Right;
+        }
+        else if (Input.IsActionJustPressed(Name(CombatInputAction.AttackOverhead)))
+        {
+            direction = CombatDirection.Overhead;
+        }
+        else if (Input.IsActionJustPressed(Name(CombatInputAction.AttackThrust)))
+        {
+            direction = CombatDirection.Thrust;
+        }
+
+        return direction != CombatDirection.None;
+    }
+
+    private CombatDirection ReadBlockDirection(out bool held)
+    {
+        held = true;
+        if (Input.IsActionPressed(Name(CombatInputAction.BlockLeft)))
+        {
+            return CombatDirection.Left;
+        }
+
+        if (Input.IsActionPressed(Name(CombatInputAction.BlockRight)))
+        {
+            return CombatDirection.Right;
+        }
+
+        if (Input.IsActionPressed(Name(CombatInputAction.BlockOverhead)))
+        {
+            return CombatDirection.Overhead;
+        }
+
+        if (Input.IsActionPressed(Name(CombatInputAction.BlockThrust)))
+        {
+            return CombatDirection.Thrust;
+        }
+
+        held = false;
+        return CombatDirection.None;
     }
 
     private StringName Name(CombatInputAction action) => _actionNames[(int)action];
