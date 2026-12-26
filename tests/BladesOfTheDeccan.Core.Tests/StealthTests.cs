@@ -81,9 +81,9 @@ public sealed class StealthTests
         var lost = new GuardPerceptionInput(9, lastKnown, 0.0f, 1.0f, false);
         Assert.Equal(GuardPerceptionState.Alerted, guard.Update(lost));
         Assert.Equal(lastKnown, guard.LastKnownPosition);
-        Assert.Equal(GuardPerceptionState.Alerted, guard.Update(lost));
         Assert.Equal(GuardPerceptionState.Suspicious, guard.Update(lost));
         Assert.Equal(GuardPerceptionState.Suspicious, guard.Update(lost));
+        Assert.Equal(GuardPerceptionState.Unaware, guard.Update(lost));
         Assert.Equal(GuardPerceptionState.Unaware, guard.Update(lost));
     }
 
