@@ -174,19 +174,47 @@ def package_and_verify(export_dir: Path, archive: Path, unzipped_dir: Path) -> P
     return verify_export_tree(export_dir, unzipped_dir)
 
 
+def extract_and_verify(export_dir: Path, archive: Path, unzipped_dir: Path) -> Path:
+    """Extract an existing archive and verify it without modifying the archive."""
+    export_dir = export_dir.resolve()
+    archive = archive.resolve()
+    unzipped_dir = unzipped_dir.resolve()
+    if not archive.is_file():
+        raise ExportVerificationError(f"Archive does not exist: {archive}")
+    if export_dir in archive.parents or unzipped_dir in archive.parents:
+        raise ExportVerificationError("Archive must be outside the export and extraction directories.")
+    if unzipped_dir == export_dir or export_dir in unzipped_dir.parents:
+        raise ExportVerificationError("Unzipped directory must be outside the export directory.")
+    if unzipped_dir.exists():
+        shutil.rmtree(unzipped_dir)
+    unzipped_dir.mkdir(parents=True)
+    with zipfile.ZipFile(archive, "r") as input_archive:
+        _check_archive_members(input_archive)
+        input_archive.extractall(unzipped_dir)
+    return verify_export_tree(export_dir, unzipped_dir)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--export-dir", type=Path, required=True)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--unzipped-dir", type=Path, required=True)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--verify-only",
         action="store_true",
         help="Verify an existing export/unzipped pair without creating a ZIP.",
     )
+    mode.add_argument(
+        "--extract-existing",
+        action="store_true",
+        help="Extract and verify an existing ZIP without modifying it.",
+    )
     args = parser.parse_args()
     try:
-        if args.verify_only:
+        if args.extract_existing:
+            payload = extract_and_verify(args.export_dir, args.archive, args.unzipped_dir)
+        elif args.verify_only:
             payload = verify_export_tree(args.export_dir.resolve(), args.unzipped_dir.resolve())
         else:
             payload = package_and_verify(args.export_dir, args.archive, args.unzipped_dir)
@@ -196,6 +224,8 @@ def main() -> int:
         return 1
 
     print(f"Windows Release archive: {args.archive}")
+    if args.archive.is_file():
+        print(f"Archive size: {args.archive.stat().st_size} bytes")
     print(f"Verified .NET payload: {payload}")
     print(f"Required payload files verified: {len(REQUIRED_PAYLOAD_FILES)}")
     print("Recursive archive tree and zero-.gd assertions passed")

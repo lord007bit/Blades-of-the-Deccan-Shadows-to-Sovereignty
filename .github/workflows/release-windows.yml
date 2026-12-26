@@ -132,3 +132,25 @@ jobs:
           name: BladesOfTheDeccan-Wave${{ inputs.wave }}-win64
           path: artifacts/BladesOfTheDeccan-Wave${{ inputs.wave }}-win64.zip
           if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        with:
+          name: BladesOfTheDeccan-Wave${{ inputs.wave }}-win64
+          path: artifacts/downloaded-wave-${{ inputs.wave }}
+      - name: Verify downloaded Windows artifact
+        shell: pwsh
+        env:
+          WAVE: ${{ inputs.wave }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $downloadRoot = Join-Path $env:GITHUB_WORKSPACE ("artifacts/downloaded-wave-" + $env:WAVE)
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE ("artifacts/wave-" + $env:WAVE)
+          $unzippedDir = Join-Path $env:GITHUB_WORKSPACE ("artifacts/downloaded-wave-" + $env:WAVE + "-unzipped")
+          $archiveName = "BladesOfTheDeccan-Wave" + $env:WAVE + "-win64.zip"
+          $archives = @(Get-ChildItem -Path $downloadRoot -Recurse -File -Filter $archiveName)
+          if ($archives.Count -ne 1) {
+            Write-Output "::error::ERROR: Expected one downloaded $archiveName; found $($archives.Count)"
+            exit 1
+          }
+          $downloadedArchive = $archives[0].FullName
+          python tools/package_windows_export.py --export-dir $releaseDir --archive $downloadedArchive --unzipped-dir $unzippedDir --extract-existing
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
