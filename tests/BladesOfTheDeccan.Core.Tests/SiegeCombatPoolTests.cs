@@ -3,6 +3,7 @@ namespace BladesOfTheDeccan.Core.Tests;
 using System;
 using System.Numerics;
 using BladesOfTheDeccan.Core.Combat;
+using BladesOfTheDeccan.Core.Contracts;
 using Xunit;
 
 public sealed class SiegeCombatPoolTests
@@ -91,6 +92,37 @@ public sealed class SiegeCombatPoolTests
         Assert.False(pool.TryGetFighterPose(0, out _, out _, out _));
         Assert.True(pool.TryGetFighterPose(20, out _, out _, out _));
         Assert.True(pool.TryGetFighterPose(21, out _, out _, out _));
+    }
+
+    [Fact]
+    public void TierALoadoutUsesSuppliedWeaponAndMoveContracts()
+    {
+        var pool = new SiegeCombatPool(new AttackTokenCoordinator(1));
+        var weapon = new WeaponContract("test_weapon", 37.0f, 2.0f, 0.01f, 0.10f, 0.30f, 5.0f);
+        var attack = new AttackMoveContract("test_red", CombatDirection.Left, 1.0f, 1.0f, false, false)
+        {
+            WindupSeconds = 0.01f,
+            ActiveSeconds = 0.10f,
+            RecoverySeconds = 0.30f,
+            HitstopSeconds = 0.01f,
+        };
+        var block = new AttackMoveContract("test_block", CombatDirection.Left, 1.0f, 1.0f, true, true)
+        {
+            IsBlock = true,
+        };
+        var attacks = new[] { attack, attack, attack, attack };
+        var blocks = new[] { block, block, block, block };
+        pool.SetWeaponLoadout(0, weapon, attacks, blocks);
+        var positions = new Vector3[SiegeCombatPool.Capacity];
+        var active = new bool[SiegeCombatPool.Capacity];
+        positions[0] = new Vector3(-0.5f, 0.0f, 0.0f);
+        positions[1] = new Vector3(0.5f, 0.0f, 0.0f);
+        active[0] = true;
+        active[1] = true;
+
+        pool.Update(0.016f, positions, active);
+
+        Assert.Equal(63.0f, pool.GetSnapshot(1).Health, 3);
     }
 
     [Fact]

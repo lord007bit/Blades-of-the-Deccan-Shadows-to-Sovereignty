@@ -89,6 +89,7 @@ public partial class SiegeArenaController : SparringCourtyardController
         _tierAPositions = new NumericsVector3[_crowd.Capacity];
         _tierAActive = new bool[_crowd.Capacity];
         _tierACombat = new SiegeCombatPool(AttackTokens);
+        ApplyTierALoadout();
         _squad = new MavlaSquadStateMachine(
             SquadUnitCount,
             _lights,
@@ -126,7 +127,7 @@ public partial class SiegeArenaController : SparringCourtyardController
         base._PhysicsProcess(delta);
         if (weaponNext)
         {
-            _tierACombat?.SetWeaponLoadout(WeaponIndex);
+            ApplyTierALoadout();
         }
 
         if (guardNext)
@@ -223,7 +224,12 @@ public partial class SiegeArenaController : SparringCourtyardController
     {
         int next = (WeaponIndex + 1) % 4;
         SelectWeapon(next);
-        _tierACombat?.SetWeaponLoadout(next);
+        ApplyTierALoadout();
+    }
+
+    private void ApplyTierALoadout()
+    {
+        _tierACombat?.SetWeaponLoadout(WeaponIndex, CurrentWeapon, CurrentAttackMoves, CurrentBlockMoves);
     }
 
     /// <summary>Toggles the existing Streamlined Guard accessibility mode.</summary>

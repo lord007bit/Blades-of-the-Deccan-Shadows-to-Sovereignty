@@ -119,20 +119,36 @@ public sealed class SiegeCombatPool
         }
     }
 
-    /// <summary>Selects one of the four weapon loadouts for the fixed Tier A pool.</summary>
+    /// <summary>Selects one of the four built-in weapon loadouts for the fixed Tier A pool.</summary>
     /// <param name="weaponIndex">Zero-based weapon index from zero through three.</param>
     public void SetWeaponLoadout(int weaponIndex)
     {
-        if ((uint)weaponIndex >= WeaponCount)
+        ValidateWeaponIndex(weaponIndex);
+        ApplyWeaponLoadout(weaponIndex);
+    }
+
+    /// <summary>Selects a weapon loadout supplied by the engine adapter.</summary>
+    /// <param name="weaponIndex">Zero-based loadout slot from zero through three.</param>
+    /// <param name="weapon">Data-driven weapon statistics.</param>
+    /// <param name="attacks">Four directional attack contracts.</param>
+    /// <param name="blocks">Four directional guard contracts.</param>
+    public void SetWeaponLoadout(
+        int weaponIndex,
+        WeaponContract weapon,
+        ReadOnlySpan<AttackMoveContract> attacks,
+        ReadOnlySpan<AttackMoveContract> blocks
+    )
+    {
+        ValidateWeaponIndex(weaponIndex);
+        if (attacks.Length != DirectionCount || blocks.Length != DirectionCount)
         {
-            throw new ArgumentOutOfRangeException(nameof(weaponIndex));
+            throw new ArgumentException("Four attack and four guard contracts are required.", nameof(attacks));
         }
 
-        for (int index = 0; index < Capacity; index++)
-        {
-            _ai[index].ReleaseToken();
-            CreateCombatant(index, weaponIndex);
-        }
+        _weapons[weaponIndex] = weapon;
+        attacks.CopyTo(_attacks[weaponIndex]);
+        blocks.CopyTo(_blocks[weaponIndex]);
+        ApplyWeaponLoadout(weaponIndex);
     }
 
     /// <summary>Advances deterministic Tier A combat using caller-owned fixed arrays.</summary>
@@ -417,6 +433,15 @@ public sealed class SiegeCombatPool
         return best;
     }
 
+    private void ApplyWeaponLoadout(int weaponIndex)
+    {
+        for (int index = 0; index < Capacity; index++)
+        {
+            _ai[index].ReleaseToken();
+            CreateCombatant(index, weaponIndex);
+        }
+    }
+
     private void CreateCombatant(int index, int weaponIndex)
     {
         _weaponIndices[index] = weaponIndex;
@@ -464,6 +489,14 @@ public sealed class SiegeCombatPool
     }
 
     private static ulong DuelistId(int index) => DuelistIdPrefix + (ulong)(uint)(index + 1);
+
+    private static void ValidateWeaponIndex(int weaponIndex)
+    {
+        if ((uint)weaponIndex >= WeaponCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(weaponIndex));
+        }
+    }
 
     private static void ValidateIndex(int index)
     {

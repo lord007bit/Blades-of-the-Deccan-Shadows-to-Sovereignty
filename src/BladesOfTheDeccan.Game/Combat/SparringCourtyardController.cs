@@ -67,6 +67,15 @@ public partial class SparringCourtyardController : Node3D
     /// <summary>Gets the selected weapon index.</summary>
     public int WeaponIndex => _weaponIndex;
 
+    /// <summary>Gets the active data-driven weapon contract.</summary>
+    public WeaponContract CurrentWeapon => _weapon;
+
+    /// <summary>Gets the active directional attack contracts.</summary>
+    public ReadOnlySpan<AttackMoveContract> CurrentAttackMoves => _attackMoves;
+
+    /// <summary>Gets the active directional guard contracts.</summary>
+    public ReadOnlySpan<AttackMoveContract> CurrentBlockMoves => _blockMoves;
+
     /// <summary>Gets the player combat snapshot for HUD and lifecycle tests.</summary>
     public CombatSnapshot PlayerSnapshot => _combat?.Snapshot ?? default;
 
