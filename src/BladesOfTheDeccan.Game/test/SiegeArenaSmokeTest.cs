@@ -50,7 +50,8 @@ public sealed class SiegeArenaSmokeTest : TestClass
                 throw new InvalidOperationException("Siege reset retained attack tokens.");
             }
 
-            await VerifyArenaPhysics(TestScene, arena);
+            arena._PhysicsProcess(0.016);
+            await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
             VerifyHudAndTelemetry(instance);
         }
         finally
@@ -67,25 +68,43 @@ public sealed class SiegeArenaSmokeTest : TestClass
         }
     }
 
-    private static async Task VerifyArenaPhysics(Node testScene, SiegeArenaController arena)
+    [Test]
+    public async Task SiegeArenaPhysicsHasZeroManagedAllocationAfterWarmup()
     {
-        for (int index = 0; index < 4; index++)
+        Node? instance = InstantiateSiege();
+        try
         {
-            arena._PhysicsProcess(0.016);
-            await testScene.ToSignal(testScene.GetTree(), SceneTree.SignalName.ProcessFrame);
-        }
-
-        for (int index = 0; index < 4; index++)
-        {
-            arena._PhysicsProcess(0.016);
-            if (arena.LastPhysicsAllocatedBytes != 0)
+            if (instance is not SiegeArenaController arena)
             {
-                throw new InvalidOperationException(
-                    $"Arena physics allocated {arena.LastPhysicsAllocatedBytes} B in a steady-state callback."
-                );
+                throw new InvalidOperationException("The siege scene did not create its controller.");
             }
 
-            await testScene.ToSignal(testScene.GetTree(), SceneTree.SignalName.ProcessFrame);
+            for (int index = 0; index < 4; index++)
+            {
+                arena._PhysicsProcess(0.016);
+                await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+
+            for (int index = 0; index < 4; index++)
+            {
+                arena._PhysicsProcess(0.016);
+                AssertZeroArenaPhysics(arena);
+                await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
+            }
+        }
+        finally
+        {
+            instance?.Free();
+        }
+    }
+
+    private static void AssertZeroArenaPhysics(SiegeArenaController arena)
+    {
+        if (arena.LastPhysicsAllocatedBytes != 0)
+        {
+            throw new InvalidOperationException(
+                $"Arena physics allocated {arena.LastPhysicsAllocatedBytes} B in a steady-state callback."
+            );
         }
     }
 
