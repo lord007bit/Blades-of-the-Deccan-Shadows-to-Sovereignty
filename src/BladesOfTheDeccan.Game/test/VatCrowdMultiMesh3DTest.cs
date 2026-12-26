@@ -1,6 +1,7 @@
 namespace BladesOfTheDeccan.Game.Tests;
 
 using System;
+using System.Threading.Tasks;
 using BladesOfTheDeccan.Game.Rendering;
 using Chickensoft.GoDotTest;
 using Godot;
@@ -13,7 +14,7 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
     }
 
     [Test]
-    public void VatPoolUsesFixedBuffersAndCompletesWorkerBatches()
+    public async Task VatPoolUsesFixedBuffersAndCompletesWorkerBatches()
     {
         var crowd = new VatCrowdMultiMesh3D();
         TestScene.AddChild(crowd);
@@ -35,8 +36,9 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
 
             crowd._PhysicsProcess(0.016);
             ulong initialTick = crowd.CrowdSnapshot.TickCount;
-            for (int index = 0; index < 24; index++)
+            for (int index = 0; index < 24 && crowd.CrowdSnapshot.TickCount <= initialTick; index++)
             {
+                await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
                 crowd._PhysicsProcess(0.0);
             }
 
@@ -58,7 +60,7 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
     }
 
     [Test]
-    public void VatPhysicsCallbackHasZeroManagedAllocationAfterWarmup()
+    public async Task VatPhysicsCallbackHasZeroManagedAllocationAfterWarmup()
     {
         var crowd = new VatCrowdMultiMesh3D();
         TestScene.AddChild(crowd);
@@ -68,6 +70,7 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
             for (int index = 0; index < 4; index++)
             {
                 crowd._PhysicsProcess(0.016);
+                await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
             }
 
             for (int index = 0; index < 12; index++)
@@ -79,6 +82,8 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
                         $"VAT physics allocated {crowd.LastPhysicsAllocatedBytes} B in a steady-state callback."
                     );
                 }
+
+                await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
             }
         }
         finally

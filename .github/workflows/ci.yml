@@ -121,6 +121,21 @@ jobs:
       - name: Smoke the playable Wave 3 fort scene
         run: godot --headless --path src/BladesOfTheDeccan.Game res://Wave3Fort.tscn --quit-after 20
       - name: Run SceneTree and orphan-node smoke tests
-        run: godot --headless --path src/BladesOfTheDeccan.Game --run-tests --quit-on-finish
+        shell: bash
+        run: |
+          status=0
+          godot --headless --path src/BladesOfTheDeccan.Game --run-tests --quit-on-finish > /tmp/wave4a-godot-tests.log 2>&1 || status=$?
+          if [ "$status" -ne 0 ]; then
+            python3 - <<'PY'
+from pathlib import Path
+
+path = Path('/tmp/wave4a-godot-tests.log')
+lines = path.read_text(encoding='utf-8', errors='replace').splitlines() if path.is_file() else []
+for line in lines[-60:]:
+    safe = line.replace('%', '%25').replace('\r', '%0D')
+    print(f'::error::Godot test output: {safe}')
+PY
+          fi
+          exit "$status"
       - name: Recheck repository policy
         run: python3 tools/validate_docs_and_manifest.py --repo-root .
