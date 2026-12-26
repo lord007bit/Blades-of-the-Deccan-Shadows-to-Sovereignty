@@ -10,7 +10,7 @@ import sys
 CHUNK_LINES = 20
 MAX_CHUNKS = 10
 FAILURE = re.compile(
-    r"invalidoperationexception|assertion|test failed|test failure|failed!|orphan|did not|unable|missing|^error:",
+    r"invalidoperationexception|assertion|test failed|test failure|failed!|^error:",
     re.IGNORECASE,
 )
 
