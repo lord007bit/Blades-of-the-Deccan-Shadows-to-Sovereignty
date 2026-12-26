@@ -75,7 +75,7 @@ def prepare(release_root: Path, output: Path) -> None:
 
 
 def stage_game(release_root: Path, output: Path) -> None:
-    """Stage only runtime addon files; editor GDScript stays out of the game project."""
+    """Stage runtime files without editor scenes or scripts in the game project."""
     addon = find_addon(release_root)
     if output.exists():
         shutil.rmtree(output)
@@ -83,9 +83,23 @@ def stage_game(release_root: Path, output: Path) -> None:
     shutil.copytree(
         addon,
         output,
-        ignore=shutil.ignore_patterns("*.gd", "*.gd.uid", "*.cs", "*.csproj", "*.sln"),
+        ignore=shutil.ignore_patterns(
+            "*.gd",
+            "*.gd.uid",
+            "*.cs",
+            "*.cs.uid",
+            "*.csproj",
+            "*.sln",
+            "brushes",
+            "csharp",
+            "extras",
+            "menu",
+            "src",
+            "tools",
+            "utils",
+        ),
     )
-    print(f"Staged Terrain3D runtime addon at {output} (zero GDScript files)")
+    print(f"Staged Terrain3D runtime addon at {output} (zero editor scripts or scenes)")
 
 
 def verify(export_dir: Path) -> None:
