@@ -6,6 +6,7 @@ using BladesOfTheDeccan.Core.Combat;
 using BladesOfTheDeccan.Core.Contracts;
 using BladesOfTheDeccan.Core.Input;
 using BladesOfTheDeccan.Game.Data;
+using BladesOfTheDeccan.Game.UI;
 using Godot;
 
 /// <summary>Builds and runs the Wave 2B procedural sparring courtyard.</summary>
@@ -15,6 +16,7 @@ public partial class SparringCourtyardController : Node
     private const int WeaponCount = 4;
 
     private CharacterBody3D? _player;
+    private ProceduralHumanoidRig? _playerRig;
     private CharacterBody3D[] _enemies = Array.Empty<CharacterBody3D>();
     private DuelistController[] _duelists = Array.Empty<DuelistController>();
     private readonly AttackMoveContract[] _attackMoves = new AttackMoveContract[4];
@@ -30,6 +32,7 @@ public partial class SparringCourtyardController : Node
     private Label? _telegraphLabel;
     private Label? _guardLabel;
     private Label? _modeLabel;
+    private CombatHud? _combatHud;
     private Button? _remapButton;
     private Button? _guardButton;
     private Button? _mode1Button;
@@ -45,6 +48,7 @@ public partial class SparringCourtyardController : Node
     private AttackMoveContract _playerMove;
     private bool _hasPlayerMove;
     private Vector3 _playerSpawn;
+    private float _lastPlayerHitstop;
 
     /// <summary>Gets or sets the scene root that owns the procedural blockouts.</summary>
     public Node3D? Root { get; set; }
@@ -54,6 +58,25 @@ public partial class SparringCourtyardController : Node
 
     /// <summary>Gets the selected weapon index.</summary>
     public int WeaponIndex => _weaponIndex;
+
+    /// <summary>Gets the player combat snapshot for HUD and lifecycle tests.</summary>
+    public CombatSnapshot PlayerSnapshot => _combat?.Snapshot ?? default;
+
+    /// <summary>Gets the number of currently owned group attack tokens.</summary>
+    public int ActiveTokenCount => _tokens.HolderCount;
+
+    /// <summary>Gets one enemy snapshot without allocating a collection.</summary>
+    /// <param name="index">Zero-based active enemy index.</param>
+    /// <returns>The enemy combat snapshot.</returns>
+    public CombatSnapshot GetEnemySnapshot(int index)
+    {
+        if (index < 0 || index >= _activeEnemyCount || index >= _duelists.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        return _duelists[index].Snapshot;
+    }
 
     public override void _Ready()
     {
@@ -200,11 +223,20 @@ public partial class SparringCourtyardController : Node
 
         MovePlayer(input.Move, step);
         _combat.Tick(step);
+        _playerRig?.SetAttackVisual(_combat.Snapshot, _hasPlayerMove);
         TickDuelists(step);
         if (_combat.CanActiveHit)
         {
             SweepActiveHit();
         }
+
+        float hitstop = _combat.Snapshot.HitstopRemainingSeconds;
+        if (hitstop > 0.0f && _lastPlayerHitstop <= 0.0f)
+        {
+            _cameraController?.PulseHitstop();
+        }
+
+        _lastPlayerHitstop = hitstop;
     }
 
     public override void _Process(double delta)
@@ -230,9 +262,11 @@ public partial class SparringCourtyardController : Node
     public void ResetEncounter()
     {
         _tokens.Clear();
+        _lastPlayerHitstop = 0.0f;
         _combat?.Reset();
         _playerMove = default;
         _hasPlayerMove = false;
+        _playerRig?.ResetPose();
         if (_player is not null)
         {
             _player.Position = _playerSpawn;
@@ -287,6 +321,7 @@ public partial class SparringCourtyardController : Node
             new Color(0.25f, 0.65f, 0.95f)
         );
         _playerSpawn = _player.Position;
+        _playerRig = _player.GetNodeOrNull<ProceduralHumanoidRig>("Rig");
         AddPlayerWeaponVisual();
         Vector3[] positions =
         {
@@ -315,13 +350,10 @@ public partial class SparringCourtyardController : Node
             return;
         }
 
-        _player.AddChild(new MeshInstance3D
+        _player.AddChild(new Marker3D
         {
             Name = "WeaponBlockout",
-            Mesh = new BoxMesh { Size = new Vector3(0.07f, 0.07f, 0.85f) },
             Position = new Vector3(0.35f, 0.90f, -0.35f),
-            RotationDegrees = new Vector3(0.0f, 0.0f, -25.0f),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.8f, 0.85f) },
         });
     }
 
@@ -345,13 +377,7 @@ public partial class SparringCourtyardController : Node
             CollisionLayer = collisionLayer,
             CollisionMask = collisionMask,
         };
-        body.AddChild(new MeshInstance3D
-        {
-            Name = "Visual",
-            Mesh = new CapsuleMesh { Radius = 0.35f, Height = 1.8f },
-            Position = new Vector3(0.0f, 0.90f, 0.0f),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color },
-        });
+        body.AddChild(new ProceduralHumanoidRig { Name = "Rig", Tint = color });
         body.AddChild(new CollisionShape3D
         {
             Name = "Collision",
@@ -439,6 +465,8 @@ public partial class SparringCourtyardController : Node
         _telegraphLabel.Text = "Telegraph: waiting";
         _guardLabel = NewLabel("GuardStatus", new Vector2(24.0f, 148.0f));
         _modeLabel = NewLabel("EncounterStatus", new Vector2(24.0f, 184.0f));
+        _combatHud = new CombatHud();
+        ui.AddChild(_combatHud);
         ui.AddChild(_statusLabel);
         ui.AddChild(_telegraphLabel);
         ui.AddChild(_guardLabel);
@@ -666,6 +694,26 @@ public partial class SparringCourtyardController : Node
         }
 
         UpdateTelegraphHud();
+        UpdateCombatHud(snapshot);
+    }
+
+    private void UpdateCombatHud(CombatSnapshot playerSnapshot)
+    {
+        if (_combatHud is null || _duelists.Length == 0)
+        {
+            return;
+        }
+
+        int targetIndex = Math.Clamp(_lockedTargetIndex, 0, _activeEnemyCount - 1);
+        CombatSnapshot targetSnapshot = _duelists[targetIndex].Snapshot;
+        DuelistController target = _duelists[targetIndex];
+        _combatHud.UpdateState(
+            playerSnapshot,
+            targetSnapshot,
+            target.Telegraph,
+            target.HasTelegraph,
+            _combat?.Snapshot.HitstopRemainingSeconds ?? 0.0f
+        );
     }
 
     private void UpdateTelegraphHud()

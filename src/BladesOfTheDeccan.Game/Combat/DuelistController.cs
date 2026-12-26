@@ -15,6 +15,7 @@ public partial class DuelistController : Node
     private AttackMoveContract[] _blocks = Array.Empty<AttackMoveContract>();
     private AttackMoveContract _currentMove;
     private CharacterBody3D? _body;
+    private ProceduralHumanoidRig? _rig;
     private Node3D? _target;
     private Vector3 _spawnPosition;
     private bool _hasCurrentMove;
@@ -74,6 +75,7 @@ public partial class DuelistController : Node
     )
     {
         _body = body ?? throw new ArgumentNullException(nameof(body));
+        _rig = body.GetNodeOrNull<ProceduralHumanoidRig>("Rig");
         _target = target ?? throw new ArgumentNullException(nameof(target));
         _weapon = weapon;
         _attacks = attacks ?? throw new ArgumentNullException(nameof(attacks));
@@ -111,6 +113,7 @@ public partial class DuelistController : Node
         ApplyCommand(command);
         MoveBody(command, delta, offset);
         _combat.Tick(delta);
+        _rig?.SetAttackVisual(_combat.Snapshot, _hasCurrentMove);
         ResolveActiveHit(targetCombat);
         if (_combat.Snapshot.Phase == CombatPhase.Defeated)
         {
@@ -137,6 +140,7 @@ public partial class DuelistController : Node
         _body.Velocity = Vector3.Zero;
         _body.Visible = true;
         _body.CollisionLayer = 2;
+        _rig?.ResetPose();
     }
 
     public override void _ExitTree()
