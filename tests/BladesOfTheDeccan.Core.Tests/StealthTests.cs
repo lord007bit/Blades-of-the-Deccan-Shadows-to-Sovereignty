@@ -67,7 +67,7 @@ public sealed class StealthTests
         var guard = new GuardPerceptionAgent(
             1,
             Vector3.Zero,
-            Vector3.NegativeUnitZ,
+            Vector3.Negate(Vector3.UnitZ),
             suspicionThreshold: 0.20f,
             alertThreshold: 0.40f,
             investigationSeconds: 2.0f
@@ -90,7 +90,7 @@ public sealed class StealthTests
     [Fact]
     public void GuardSightConeRangeAndOcclusionAreEnforced()
     {
-        var guard = new GuardPerceptionAgent(1, Vector3.Zero, Vector3.NegativeUnitZ);
+        var guard = new GuardPerceptionAgent(1, Vector3.Zero, Vector3.Negate(Vector3.UnitZ));
         var behind = new GuardPerceptionInput(1, Vector3.UnitZ, 1.0f, 1.0f, true);
         Assert.Equal(GuardPerceptionState.Unaware, guard.Update(behind));
 
@@ -108,9 +108,9 @@ public sealed class StealthTests
     {
         var guards = new[]
         {
-            new GuardPerceptionAgent(1, Vector3.Zero, Vector3.NegativeUnitZ),
-            new GuardPerceptionAgent(2, new Vector3(2.0f, 0.0f, 0.0f), Vector3.NegativeUnitZ),
-            new GuardPerceptionAgent(3, new Vector3(30.0f, 0.0f, 0.0f), Vector3.NegativeUnitZ),
+            new GuardPerceptionAgent(1, Vector3.Zero, Vector3.Negate(Vector3.UnitZ)),
+            new GuardPerceptionAgent(2, new Vector3(2.0f, 0.0f, 0.0f), Vector3.Negate(Vector3.UnitZ)),
+            new GuardPerceptionAgent(3, new Vector3(30.0f, 0.0f, 0.0f), Vector3.Negate(Vector3.UnitZ)),
         };
         var system = new GuardPerceptionSystem(guards);
 
@@ -126,7 +126,7 @@ public sealed class StealthTests
     [Fact]
     public void GuardPerceptionHotPathDoesNotAllocate()
     {
-        var guard = new GuardPerceptionAgent(1, Vector3.Zero, Vector3.NegativeUnitZ);
+        var guard = new GuardPerceptionAgent(1, Vector3.Zero, Vector3.Negate(Vector3.UnitZ));
         var input = new GuardPerceptionInput(2, new Vector3(0.0f, 0.0f, -2.0f), 0.1f, 0.016f, true);
         _ = guard.Update(input);
 
