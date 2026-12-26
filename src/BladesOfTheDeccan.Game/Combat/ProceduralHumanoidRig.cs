@@ -201,7 +201,7 @@ public partial class ProceduralHumanoidRig : Node3D
 
     private static Animation BuildIdleAnimation()
     {
-        var animation = new Animation { Length = 1.0f, LoopMode = Animation.LoopModeEnum.Loop };
+        var animation = new Animation { Length = 1.0f, LoopMode = Animation.LoopModeEnum.LoopLinear };
         AddRotationTrack(animation, "VisualPivot/RightArm:rotation", 0.0f, 0.10f);
         AddRotationTrack(animation, "VisualPivot/LeftArm:rotation", 0.0f, -0.10f);
         return animation;
