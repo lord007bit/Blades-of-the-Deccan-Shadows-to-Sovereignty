@@ -12,18 +12,20 @@ using NumericsVector4 = System.Numerics.Vector4;
 /// </summary>
 public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
 {
-    private const int PoolCapacity = 180;
+    private const int DefaultPoolCapacity = 180;
+    private const int MaxPoolCapacity = 256;
     private const int FloatsPerInstance = 20;
     private const int TransformFloats = 12;
     private const int TintOffset = TransformFloats;
     private const int CustomDataOffset = TransformFloats + 4;
 
-    private readonly CrowdFighter[] _workerFighters = new CrowdFighter[PoolCapacity];
-    private readonly int[] _renderIds = new int[PoolCapacity];
-    private readonly int[] _renderSlots = new int[PoolCapacity];
-    private readonly int[] _tierBIds = new int[PoolCapacity];
-    private readonly float[] _workerBuffer = new float[PoolCapacity * FloatsPerInstance];
-    private readonly float[] _renderBuffer = new float[PoolCapacity * FloatsPerInstance];
+    private int _poolCapacity = DefaultPoolCapacity;
+    private CrowdFighter[] _workerFighters = Array.Empty<CrowdFighter>();
+    private int[] _renderIds = Array.Empty<int>();
+    private int[] _renderSlots = Array.Empty<int>();
+    private int[] _tierBIds = Array.Empty<int>();
+    private float[] _workerBuffer = Array.Empty<float>();
+    private float[] _renderBuffer = Array.Empty<float>();
 
     private ConcentricCrowdEngine? _engine;
     private MultiMesh? _multiMesh;
@@ -63,8 +65,12 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     /// <summary>Gets or sets whether this instance disposes a caller-supplied source mesh.</summary>
     public bool OwnSourceMesh { get; set; }
 
+    /// <summary>Gets or sets the fixed pool size before the node enters the scene tree.</summary>
+    [Export]
+    public int PoolSize { get; set; } = DefaultPoolCapacity;
+
     /// <summary>Gets the fixed pooled capacity; it never grows during combat.</summary>
-    public int Capacity => _renderIds.Length;
+    public int Capacity => _poolCapacity;
 
     /// <summary>Gets the fixed managed bulk-buffer capacity in floats.</summary>
     public int BufferCapacity => _renderBuffer.Length;
@@ -124,6 +130,13 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     /// <inheritdoc/>
     public override void _Ready()
     {
+        if (PoolSize < 1 || PoolSize > MaxPoolCapacity)
+        {
+            throw new ArgumentOutOfRangeException(nameof(PoolSize), "VAT pool size must be between 1 and 256.");
+        }
+
+        _poolCapacity = PoolSize;
+        AllocateBuffers();
         _engine ??= new ConcentricCrowdEngine();
         _workerCallable = Callable.From<int>(ProcessTierBInstance);
         _mesh = SourceMesh ?? new BoxMesh { Size = new Vector3(0.45f, 1.70f, 0.35f) };
@@ -143,7 +156,7 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
             UseColors = true,
             UseCustomData = true,
             Mesh = _mesh,
-            InstanceCount = PoolCapacity,
+            InstanceCount = _poolCapacity,
             VisibleInstanceCount = 0,
             CustomAabb = new Aabb(
                 new Vector3(-200.0f, -20.0f, -200.0f),
@@ -274,6 +287,16 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
         _taskId = -1;
     }
 
+    private void AllocateBuffers()
+    {
+        _workerFighters = new CrowdFighter[_poolCapacity];
+        _renderIds = new int[_poolCapacity];
+        _renderSlots = new int[_poolCapacity];
+        _tierBIds = new int[_poolCapacity];
+        _workerBuffer = new float[_poolCapacity * FloatsPerInstance];
+        _renderBuffer = new float[_poolCapacity * FloatsPerInstance];
+    }
+
     private void CaptureState()
     {
         if (_engine is null)
@@ -283,13 +306,15 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
 
         _activeCount = 0;
         _tierBCount = 0;
-        for (int index = 0; index < PoolCapacity; index++)
+        Array.Clear(_renderSlots);
+        for (int index = 0; index < _renderSlots.Length; index++)
         {
             _renderSlots[index] = -1;
         }
 
         ReadOnlySpan<CrowdFighter> fighters = _engine.Fighters;
-        for (int index = 0; index < fighters.Length; index++)
+        int captureCount = Math.Min(fighters.Length, _poolCapacity);
+        for (int index = 0; index < captureCount; index++)
         {
             CrowdFighter fighter = fighters[index];
             _workerFighters[index] = fighter;

@@ -60,7 +60,14 @@ public partial class CombatInputController : Node
             Input.IsActionJustPressed(ActionName(CombatInputAction.Encounter1v1)),
             Input.IsActionJustPressed(ActionName(CombatInputAction.Encounter1v3)),
             Input.IsActionJustPressed(ActionName(CombatInputAction.EncounterReset)),
-            Input.IsActionJustPressed(ActionName(CombatInputAction.WeaponNext))
+            Input.IsActionJustPressed(ActionName(CombatInputAction.WeaponNext)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.SquadHoldChokepoint)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.SquadFlankAmbush)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.SquadVolley)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.SquadShadowStealth)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.ResetSiege)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.ToggleFighterPreset)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.ToggleTierDebug))
         );
     }
 

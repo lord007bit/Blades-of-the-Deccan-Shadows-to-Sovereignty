@@ -30,6 +30,11 @@ public partial class Main : Node
             {
                 scenePath = "res://Game.tscn";
             }
+            else if (string.Equals(argument, "--siege", StringComparison.Ordinal)
+                || string.Equals(argument, "--wave4", StringComparison.Ordinal))
+            {
+                scenePath = "res://SiegeArena.tscn";
+            }
         }
 
         Error error = GetTree().ChangeSceneToFile(scenePath);

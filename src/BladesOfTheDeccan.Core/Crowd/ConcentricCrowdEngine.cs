@@ -40,6 +40,8 @@ public sealed class ConcentricCrowdEngine
     private readonly int _tierACapacity;
     private readonly int _tierBCapacity;
     private readonly int _tierCCapacity;
+    private readonly int _initialTierACount;
+    private readonly int _initialTierBCount;
     private int _tierACount;
     private int _tierACountAtTickStart;
     private int _tierBCount;
@@ -61,6 +63,8 @@ public sealed class ConcentricCrowdEngine
         _tierACapacity = config.TierACapacity;
         _tierBCapacity = config.TierBCapacity;
         _tierCCapacity = config.TierCCapacity;
+        _initialTierACount = config.InitialTierACount;
+        _initialTierBCount = config.InitialTierBCount;
         int capacity = checked(config.TierACapacity + config.TierBCapacity + config.TierCCapacity);
         _fighters = new CrowdFighter[capacity];
         _promotionTime = new float[capacity];
@@ -116,6 +120,95 @@ public sealed class ConcentricCrowdEngine
         _demotionCount,
         _tickCount
     );
+
+    /// <summary>Restores the configured initial pool without allocating or replacing storage.</summary>
+    public void Reset()
+    {
+        int initialActiveCount = _initialTierACount + _initialTierBCount;
+        for (int index = 0; index < _fighters.Length; index++)
+        {
+            _fighters[index] = new CrowdFighter(
+                index,
+                BattlefieldTier.TierC,
+                InitialPosition(index, initialActiveCount, _initialTierACount),
+                Vector3.Zero,
+                HeadingFor(index),
+                index % LaneCount,
+                CrowdClipPhase.Reserve,
+                0,
+                index % 3 == 0 ? Saffron() : Vector4.One,
+                false
+            );
+        }
+
+        Array.Clear(_promotionTime);
+        Array.Clear(_demotionTime);
+        Array.Clear(_clipTime);
+        Array.Clear(_laneTime);
+        Array.Clear(_banners);
+        Array.Clear(_arrows);
+        _tierACount = 0;
+        _tierBCount = 0;
+        _tierCCount = 0;
+        _reserveCount = _fighters.Length;
+        _promotionCount = 0;
+        _demotionCount = 0;
+        _bannerCount = 0;
+        _visualTime = 0.0f;
+        _tierCUpdateAccumulator = TierCUpdateIntervalSeconds;
+        _tickCount = 0;
+        for (int index = 0; index < _initialTierACount; index++)
+        {
+            ActivateInitial(index, BattlefieldTier.TierA);
+        }
+
+        for (int index = _initialTierACount; index < initialActiveCount; index++)
+        {
+            ActivateInitial(index, BattlefieldTier.TierB);
+        }
+
+        Recount();
+        RebuildVisuals();
+    }
+
+    /// <summary>Activates one inactive pooled slot in a requested tier.</summary>
+    /// <param name="fighterId">Stable pooled fighter identifier.</param>
+    /// <param name="tier">Requested active battlefield tier.</param>
+    /// <param name="position">Initial world-space position in metres.</param>
+    /// <returns>True when an existing reserve slot was activated.</returns>
+    public bool Activate(int fighterId, BattlefieldTier tier, Vector3 position)
+    {
+        ValidateId(fighterId);
+        ValidateVector(position, nameof(position));
+        if (!Enum.IsDefined(tier))
+        {
+            throw new ArgumentOutOfRangeException(nameof(tier));
+        }
+
+        CrowdFighter fighter = _fighters[fighterId];
+        if (fighter.IsActive || TierCount(tier) >= TierCapacity(tier))
+        {
+            return false;
+        }
+
+        _fighters[fighterId] = fighter with
+        {
+            Tier = tier,
+            Position = position,
+            Velocity = Vector3.Zero,
+            Heading = HeadingFor(fighterId),
+            ClipPhase = tier == BattlefieldTier.TierA ? CrowdClipPhase.Combat : CrowdClipPhase.Idle,
+            ClipFrame = 0,
+            IsActive = true,
+        };
+        _promotionTime[fighterId] = 0.0f;
+        _demotionTime[fighterId] = 0.0f;
+        _clipTime[fighterId] = 0.0f;
+        _laneTime[fighterId] = 0.0f;
+        Recount();
+        RebuildVisuals();
+        return true;
+    }
 
     /// <summary>Gets reusable fighter storage in stable pooled-index order.</summary>
     public ReadOnlySpan<CrowdFighter> Fighters => _fighters;
@@ -596,6 +689,22 @@ public sealed class ConcentricCrowdEngine
             );
         }
     }
+
+    private int TierCount(BattlefieldTier tier) => tier switch
+    {
+        BattlefieldTier.TierA => _tierACount,
+        BattlefieldTier.TierB => _tierBCount,
+        BattlefieldTier.TierC => _tierCCount,
+        _ => throw new ArgumentOutOfRangeException(nameof(tier)),
+    };
+
+    private int TierCapacity(BattlefieldTier tier) => tier switch
+    {
+        BattlefieldTier.TierA => _tierACapacity,
+        BattlefieldTier.TierB => _tierBCapacity,
+        BattlefieldTier.TierC => _tierCCapacity,
+        _ => throw new ArgumentOutOfRangeException(nameof(tier)),
+    };
 
     private void Recount()
     {

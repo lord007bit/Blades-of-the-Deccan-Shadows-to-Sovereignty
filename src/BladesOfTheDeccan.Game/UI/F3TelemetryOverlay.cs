@@ -19,6 +19,12 @@ public partial class F3TelemetryOverlay : CanvasLayer
 
     public int TierCCount { get; set; }
 
+    public int TierAPromotionCount { get; set; }
+
+    public int TierADemotionCount { get; set; }
+
+    public long ManagedGcAllocatedBytesPerFrame { get; private set; }
+
     public float? GpuFrameMilliseconds { get; set; }
 
     public string TelemetryText => _label?.Text ?? string.Empty;
@@ -64,6 +70,7 @@ public partial class F3TelemetryOverlay : CanvasLayer
             : (_frameMilliseconds * 0.9) + (currentFrameMilliseconds * 0.1);
         long gcNow = GC.GetAllocatedBytesForCurrentThread();
         long gcDelta = gcNow - _lastGcBytes;
+        ManagedGcAllocatedBytesPerFrame = gcDelta;
         _lastGcBytes = gcNow;
 
         if (!Visible || _label is null)
@@ -89,7 +96,9 @@ public partial class F3TelemetryOverlay : CanvasLayer
         _text.Append("Rendered primitives: ").Append(Performance.GetMonitor(Performance.Monitor.RenderTotalPrimitivesInFrame).ToString("0", CultureInfo.InvariantCulture)).AppendLine();
         _text.Append("VRAM MB: ").Append((Performance.GetMonitor(Performance.Monitor.RenderVideoMemUsed) / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture)).AppendLine();
         _text.Append("Tier A/B/C: ").Append(TierACount.ToString(CultureInfo.InvariantCulture)).Append('/').Append(TierBCount.ToString(CultureInfo.InvariantCulture)).Append('/').Append(TierCCount.ToString(CultureInfo.InvariantCulture)).AppendLine();
+        _text.Append("Tier A promotions/demotions: ").Append(TierAPromotionCount.ToString(CultureInfo.InvariantCulture)).Append('/').Append(TierADemotionCount.ToString(CultureInfo.InvariantCulture)).AppendLine();
         _text.Append("GC allocated B/update: ").Append(gcDelta.ToString(CultureInfo.InvariantCulture)).AppendLine();
+        _text.Append("GC allocated B/frame: ").Append(ManagedGcAllocatedBytesPerFrame.ToString(CultureInfo.InvariantCulture)).AppendLine();
         _text.Append("Managed heap MB: ").Append((GC.GetTotalMemory(false) / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture)).AppendLine();
         _text.Append("Gen0 GC collections: ").Append(GC.CollectionCount(0).ToString(CultureInfo.InvariantCulture));
         _label.Text = _text.ToString();
