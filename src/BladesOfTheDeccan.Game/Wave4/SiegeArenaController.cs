@@ -161,7 +161,7 @@ public partial class SiegeArenaController : SparringCourtyardController
         long tickAllocated = GC.GetAllocatedBytesForCurrentThread() - tickStart;
         if (tickAllocated > 0)
         {
-            Console.Error.WriteLine($"::error::Arena sections base={baseAllocated} total={tickAllocated}");
+            Console.Error.WriteLine($"::error::Arena physics sections base={baseAllocated} total={tickAllocated}");
         }
     }
 
