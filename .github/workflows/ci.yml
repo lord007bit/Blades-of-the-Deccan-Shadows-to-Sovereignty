@@ -131,7 +131,9 @@ jobs:
 
           path = Path('/tmp/wave4a-godot-tests.log')
           lines = path.read_text(encoding='utf-8', errors='replace').splitlines() if path.is_file() else []
-          for line in lines[:100] + lines[-60:]:
+          needles = ('Arena physics', 'VAT physics', 'SiegeArena', 'VatCrowd', 'InvalidOperationException', 'Exception', 'failed', 'Failed')
+          selected = [line for line in lines if any(needle in line for needle in needles)]
+          for line in selected[-40:] + lines[-20:]:
               safe = line.replace('%', '%25').replace('\r', '%0D')
               print(f'::error::Godot test output: {safe}')
           PY
