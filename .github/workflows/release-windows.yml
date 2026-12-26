@@ -84,7 +84,6 @@ jobs:
             Wait = $true
             PassThru = $true
             NoNewWindow = $true
-            UseShellExecute = $false
             RedirectStandardOutput = $exportLog
             RedirectStandardError = $exportErrorLog
           }
