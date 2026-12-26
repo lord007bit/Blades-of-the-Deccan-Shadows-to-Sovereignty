@@ -23,6 +23,7 @@ public sealed class Wave5ASmokeTest : TestClass
     [Test]
     public void Wave5AResourcesMapToCoreContracts()
     {
+        string sceneName = TestScene.Name;
         string[] difficultyPaths =
         {
             "res://Data/Resources/difficulty_story.tres",
@@ -35,7 +36,7 @@ public sealed class Wave5ASmokeTest : TestClass
             DifficultyPreset? resource = GD.Load<DifficultyPreset>(difficultyPaths[index]);
             if (resource is null)
             {
-                throw new InvalidOperationException($"Missing difficulty resource {difficultyPaths[index]}.");
+                throw new InvalidOperationException($"Missing difficulty resource {difficultyPaths[index]} in {sceneName}.");
             }
 
             DifficultyPresetContract contract = DataResourceMapper.ToContract(resource);
@@ -83,7 +84,7 @@ public sealed class Wave5ASmokeTest : TestClass
             data.DifficultyPresetId = "master_subedar";
             if (!adapter.Save(data))
             {
-                throw new InvalidOperationException($"Save failed: {adapter.LastError}");
+                throw new InvalidOperationException($"Save failed in {TestScene.Name}: {adapter.LastError}");
             }
 
             CampaignSaveLoadResult loaded = adapter.LoadOrCreate();
