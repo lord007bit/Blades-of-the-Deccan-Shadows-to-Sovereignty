@@ -65,6 +65,9 @@ public partial class SparringCourtyardController : Node
     /// <summary>Gets the number of currently owned group attack tokens.</summary>
     public int ActiveTokenCount => _tokens.HolderCount;
 
+    /// <summary>Gets the current lock-on target index for HUD and control tests.</summary>
+    public int LockedTargetIndex => _lockedTargetIndex;
+
     /// <summary>Gets one enemy snapshot without allocating a collection.</summary>
     /// <param name="index">Zero-based active enemy index.</param>
     /// <returns>The enemy combat snapshot.</returns>
@@ -337,7 +340,7 @@ public partial class SparringCourtyardController : Node
                 $"EnemyBlockout{index + 1}",
                 positions[index],
                 2,
-                5,
+                7,
                 new Color(0.85f, 0.30f, 0.20f)
             );
         }

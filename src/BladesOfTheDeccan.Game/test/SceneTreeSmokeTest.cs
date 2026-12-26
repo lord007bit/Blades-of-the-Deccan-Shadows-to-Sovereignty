@@ -157,6 +157,46 @@ public sealed class SceneTreeSmokeTest : TestClass
     }
 
     [Test]
+    public void Wave2BWeaponAndTargetControlsAreDeterministic()
+    {
+        Node? instance = InstantiateGreybox();
+        try
+        {
+            if (instance.GetNodeOrNull("SparringCourtyardController") is not SparringCourtyardController courtyard)
+            {
+                throw new InvalidOperationException("Wave 2B courtyard controller is missing.");
+            }
+
+            for (int weapon = 0; weapon < 4; weapon++)
+            {
+                courtyard.SelectWeapon(weapon);
+                if (courtyard.WeaponIndex != weapon || courtyard.PlayerSnapshot.Health <= 0.0f)
+                {
+                    throw new InvalidOperationException($"Weapon selection failed at {weapon}.");
+                }
+            }
+
+            courtyard.SetEncounterMode(3);
+            courtyard.CycleTarget();
+            if (courtyard.LockedTargetIndex != 1)
+            {
+                throw new InvalidOperationException("Lock-on did not advance to the second enemy.");
+            }
+
+            courtyard.CycleTarget();
+            courtyard.CycleTarget();
+            if (courtyard.LockedTargetIndex != 0)
+            {
+                throw new InvalidOperationException("Lock-on did not wrap through the group.");
+            }
+        }
+        finally
+        {
+            instance.Free();
+        }
+    }
+
+    [Test]
     public void Wave2BRigAndEncounterResetAreLifecycleSafe()
     {
         long before = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);

@@ -1,5 +1,6 @@
 namespace BladesOfTheDeccan.Core.Tests;
 
+using System;
 using System.Numerics;
 using BladesOfTheDeccan.Core.Combat;
 using BladesOfTheDeccan.Core.Contracts;
@@ -102,6 +103,25 @@ public sealed class DuelistAITests
         Assert.Equal(CombatDirection.Overhead, firstDirections[4]);
         Assert.False(attacks[4].IsBlockable);
         Assert.False(attacks[4].IsParryable);
+    }
+
+    [Fact]
+    public void SteadyStateAIUpdatesHaveZeroManagedAllocations()
+    {
+        DuelistAI ai = CreateAI(new AttackTokenCoordinator());
+        for (int index = 0; index < 512; index++)
+        {
+            _ = ai.Update(Input(distance: 1.0f + (index % 3) * 0.2f));
+        }
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int index = 0; index < 2048; index++)
+        {
+            _ = ai.Update(Input(distance: 1.0f + (index % 3) * 0.2f));
+        }
+
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(0L, allocated);
     }
 
     private static DuelistAI CreateAI(AttackTokenCoordinator tokens) => new(

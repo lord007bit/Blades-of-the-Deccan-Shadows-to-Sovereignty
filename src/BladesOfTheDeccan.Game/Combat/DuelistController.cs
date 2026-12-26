@@ -98,6 +98,11 @@ public partial class DuelistController : Node
         Vector3 offset = _target.GlobalPosition - _body.GlobalPosition;
         offset.Y = 0.0f;
         float distance = offset.Length();
+        if (offset.LengthSquared() > 0.0001f)
+        {
+            _body.LookAt(_target.GlobalPosition, Vector3.Up);
+        }
+
         Vector2 toward = distance > 0.001f
             ? new Vector2(offset.X / distance, offset.Z / distance)
             : Vector2.Zero;
@@ -111,7 +116,7 @@ public partial class DuelistController : Node
             true
         ));
         ApplyCommand(command);
-        MoveBody(command, delta, offset);
+        MoveBody(command, delta);
         _combat.Tick(delta);
         _rig?.SetAttackVisual(_combat.Snapshot, _hasCurrentMove);
         ResolveActiveHit(targetCombat);
@@ -212,7 +217,7 @@ public partial class DuelistController : Node
         _combat.TryBlock(_blocks[index], true);
     }
 
-    private void MoveBody(DuelistCommand command, float delta, Vector3 offset)
+    private void MoveBody(DuelistCommand command, float delta)
     {
         if (_body is null || _combat is null)
         {
@@ -224,9 +229,11 @@ public partial class DuelistController : Node
         if (command.Action == DuelistAction.Move
             && (phase == CombatPhase.Idle || phase == CombatPhase.Blocking))
         {
-            Vector3 forward = offset.LengthSquared() > 0.0001f ? offset.Normalized() : Vector3.Forward;
-            Vector3 right = new(-forward.Z, 0.0f, forward.X);
-            horizontal = (forward * command.MoveY + right * command.MoveX).Normalized() * 2.2f;
+            Vector3 commandDirection = new(command.MoveX, 0.0f, command.MoveY);
+            if (commandDirection.LengthSquared() > 0.0001f)
+            {
+                horizontal = commandDirection.Normalized() * 2.2f;
+            }
         }
 
         float vertical = _body.IsOnFloor() ? 0.0f : _body.Velocity.Y - (9.8f * delta);
@@ -243,7 +250,8 @@ public partial class DuelistController : Node
         }
 
         float distance = MathF.Max(0.0f, (_target.GlobalPosition - _body.GlobalPosition).Length() - 0.35f);
-        CombatHitResult hit = _combat.TryResolveOutgoingHit(Id, distance);
+        ulong targetId = (ulong)_target.GetInstanceId();
+        CombatHitResult hit = _combat.TryResolveOutgoingHit(targetId, distance);
         if (hit.Outcome != CombatOutcome.Hit)
         {
             return;
