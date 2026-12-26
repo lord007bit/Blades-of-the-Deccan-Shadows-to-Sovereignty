@@ -176,6 +176,11 @@ public sealed class Wave3FortSmokeTest : TestClass
                 throw new InvalidOperationException("Route reset did not leave combat mode.");
             }
         }
+        catch (Exception error)
+        {
+            GD.PushError($"Wave 3 lifecycle smoke failed: {error}");
+            throw;
+        }
         finally
         {
             instance.Free();
