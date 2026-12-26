@@ -1,29 +1,46 @@
 namespace BladesOfTheDeccan.Core.Stealth;
 
+using System;
 using System.Numerics;
 
 /// <summary>Deterministic behind-target and perception eligibility for Wagh Nakh takedowns.</summary>
 public sealed class WaghNakhSystem
 {
+    private readonly float _defaultMaxDistance;
+
+    /// <summary>Creates a takedown system with a default interaction reach.</summary>
+    /// <param name="defaultMaxDistance">Default takedown reach in metres.</param>
+    public WaghNakhSystem(float defaultMaxDistance = 1.6f)
+    {
+        if (!float.IsFinite(defaultMaxDistance))
+        {
+            throw new ArgumentOutOfRangeException(nameof(defaultMaxDistance));
+        }
+
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(defaultMaxDistance, nameof(defaultMaxDistance));
+        _defaultMaxDistance = defaultMaxDistance;
+    }
+
     /// <summary>Evaluates takedown eligibility without changing guard state.</summary>
     /// <param name="targetId">Stable target identifier.</param>
     /// <param name="attackerPosition">Attacker position in world metres.</param>
     /// <param name="targetPosition">Target position in world metres.</param>
     /// <param name="targetForward">Target viewing direction.</param>
     /// <param name="targetState">Current guard perception state.</param>
-    /// <param name="maxDistance">Maximum takedown reach in metres.</param>
+    /// <param name="maxDistance">Optional reach override in metres; defaults to the system reach.</param>
     public WaghNakhEligibility Evaluate(
         int targetId,
         Vector3 attackerPosition,
         Vector3 targetPosition,
         Vector3 targetForward,
         GuardPerceptionState targetState,
-        float maxDistance = 1.6f
+        float? maxDistance = null
     )
     {
+        float reach = maxDistance ?? _defaultMaxDistance;
         _ = targetId;
         if (!IsFinite(attackerPosition) || !IsFinite(targetPosition) || !IsFinite(targetForward)
-            || targetForward.LengthSquared() <= 0.000001f || !float.IsFinite(maxDistance) || maxDistance <= 0.0f
+            || targetForward.LengthSquared() <= 0.000001f || !float.IsFinite(reach) || reach <= 0.0f
             || targetState is not GuardPerceptionState.Unaware and not GuardPerceptionState.Suspicious
             and not GuardPerceptionState.Alerted)
         {
@@ -31,7 +48,7 @@ public sealed class WaghNakhSystem
         }
 
         Vector3 toAttacker = attackerPosition - targetPosition;
-        if (toAttacker.Length() > maxDistance)
+        if (toAttacker.Length() > reach)
         {
             return new WaghNakhEligibility(false, WaghNakhFailureReason.TooFar);
         }
@@ -56,23 +73,24 @@ public sealed class WaghNakhSystem
     /// <param name="targetPosition">Target position in world metres.</param>
     /// <param name="targetForward">Target viewing direction.</param>
     /// <param name="targetState">Current guard perception state.</param>
-    /// <param name="maxDistance">Maximum takedown reach in metres.</param>
+    /// <param name="maxDistance">Optional reach override in metres; defaults to the system reach.</param>
     public WaghNakhResolution TryResolve(
         int targetId,
         Vector3 attackerPosition,
         Vector3 targetPosition,
         Vector3 targetForward,
         GuardPerceptionState targetState,
-        float maxDistance = 1.6f
+        float? maxDistance = null
     )
     {
+        float reach = maxDistance ?? _defaultMaxDistance;
         WaghNakhEligibility eligibility = Evaluate(
             targetId,
             attackerPosition,
             targetPosition,
             targetForward,
             targetState,
-            maxDistance
+            reach
         );
         return eligibility.IsEligible
             ? new WaghNakhResolution(true, targetId, WaghNakhFailureReason.None)

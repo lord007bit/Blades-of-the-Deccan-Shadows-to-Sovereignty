@@ -6,8 +6,8 @@ using System.Numerics;
 public interface ILightOcclusionQuery
 {
     /// <summary>Returns whether a solid occluder blocks the segment.</summary>
-    /// <param name="from">Segment start in world metres.</param>
-    /// <param name="to">Segment end in world metres.</param>
+    /// <param name="start">Segment start in world metres.</param>
+    /// <param name="end">Segment end in world metres.</param>
     /// <returns>True when the segment is occluded.</returns>
-    bool IsOccluded(Vector3 from, Vector3 to);
+    bool IsOccluded(Vector3 start, Vector3 end);
 }

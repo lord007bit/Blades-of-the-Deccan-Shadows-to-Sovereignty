@@ -16,11 +16,7 @@ public sealed class LightRegistry
     /// <param name="capacity">Maximum number of simultaneously registered sources.</param>
     public LightRegistry(int capacity = 16)
     {
-        if (capacity <= 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(capacity));
-        }
-
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(capacity, nameof(capacity));
         _sources = new LightSourceContract[capacity];
     }
 
