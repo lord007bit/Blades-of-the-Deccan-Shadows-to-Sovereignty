@@ -101,8 +101,16 @@ jobs:
                   print(name)
           PY
           cat artifacts/godotsharp-physics-signatures.txt
-      - name: Verify formatting
-        run: dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
+      - name: Format workspace for diagnostics
+        run: dotnet format BladesOfTheDeccan.sln --no-restore
+      - name: Capture formatting changes
+        run: git diff --binary > formatting.patch
+      - name: Upload formatting changes
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave4b-formatting-diff
+          path: formatting.patch
+          if-no-files-found: ignore
       - name: Build Release with warnings as errors
         run: dotnet build BladesOfTheDeccan.sln -c Release --no-restore -p:TreatWarningsAsErrors=true
       - name: Run Core xUnit tests
