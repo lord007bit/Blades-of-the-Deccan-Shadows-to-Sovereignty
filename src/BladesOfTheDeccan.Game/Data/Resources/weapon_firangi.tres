@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/WeaponData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "firangi"
+DisplayName = "Firangi / Dhoop"
+Damage = 30.0
+ReachMeters = 1.15
+WindupSeconds = 0.26
+ActiveSeconds = 0.1
+RecoverySeconds = 0.38
+PostureDamage = 11.0
+BlockStability = 0.9
+ParryWindowSeconds = 0.15
+MomentumDamageScale = 1.2
+MomentumPostureScale = 1.1

@@ -22,4 +22,19 @@ public partial class AttackMoveData : Resource
 
     [Export]
     public bool IsBlockable { get; set; } = true;
+
+    [Export]
+    public float WindupSeconds { get; set; } = 0.20f;
+
+    [Export]
+    public float ActiveSeconds { get; set; } = 0.10f;
+
+    [Export]
+    public float RecoverySeconds { get; set; } = 0.30f;
+
+    [Export]
+    public float HitstopSeconds { get; set; } = 0.08f;
+
+    [Export]
+    public bool IsBlock { get; set; }
 }

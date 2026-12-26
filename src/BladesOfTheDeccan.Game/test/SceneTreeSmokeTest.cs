@@ -23,6 +23,12 @@ public sealed class SceneTreeSmokeTest : TestClass
             {
                 "Ground",
                 "PlayerBlockout",
+                "PlayerBlockout/WeaponBlockout",
+                "EnemyBlockout1",
+                "GroundCollision",
+                "SparringCourtyardController/CombatInputController",
+                "SparringCourtyardController/CombatCameraController",
+                "SparringCourtyardController/CombatUi/RemapGamepadAttack",
                 "Wave1A_Blockout",
                 "GreyboxCamera",
                 "GreyboxSun",

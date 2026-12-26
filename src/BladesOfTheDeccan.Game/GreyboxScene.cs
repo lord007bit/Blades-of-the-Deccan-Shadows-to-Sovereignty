@@ -2,6 +2,7 @@ namespace BladesOfTheDeccan.Game;
 
 using System;
 using Godot;
+using BladesOfTheDeccan.Game.Combat;
 using BladesOfTheDeccan.Game.Rendering;
 using BladesOfTheDeccan.Game.UI;
 using GodotEnvironment = Godot.Environment;
@@ -11,11 +12,15 @@ public partial class GreyboxScene : Node3D
     public override void _Ready()
     {
         BuildFloor();
-        BuildPlayer();
         BuildProp();
         BuildEnvironment();
         BuildCameraAndLight();
         BuildUi();
+        AddChild(new SparringCourtyardController
+        {
+            Name = "SparringCourtyardController",
+            Root = this,
+        });
 
         // Telemetry is intentionally not DEBUG-gated: F3 remains available in Release.
         AddChild(new GraphicsPresetController { Name = "GraphicsPresetController" });
@@ -39,16 +44,19 @@ public partial class GreyboxScene : Node3D
             Position = new Vector3(0.0f, -0.1f, 0.0f),
             MaterialOverride = basaltMaterial,
         });
-    }
-
-    private void BuildPlayer()
-    {
-        AddChild(new MeshInstance3D
+        var groundCollision = new StaticBody3D
         {
-            Name = "PlayerBlockout",
-            Mesh = new CapsuleMesh { Radius = 0.35f, Height = 1.8f },
-            Position = new Vector3(0.0f, 0.9f, 0.0f),
+            Name = "GroundCollision",
+            Position = new Vector3(0.0f, -0.1f, 0.0f),
+            CollisionLayer = 4,
+            CollisionMask = 0,
+        };
+        groundCollision.AddChild(new CollisionShape3D
+        {
+            Name = "Collision",
+            Shape = new BoxShape3D { Size = new Vector3(12.0f, 0.2f, 12.0f) },
         });
+        AddChild(groundCollision);
     }
 
     private void BuildProp()
@@ -131,6 +139,7 @@ public partial class GreyboxScene : Node3D
             && key.Keycode == Key.Escape)
         {
             GetViewport().SetInputAsHandled();
+            Input.MouseMode = Input.MouseModeEnum.Visible;
             GetTree().Quit();
         }
     }

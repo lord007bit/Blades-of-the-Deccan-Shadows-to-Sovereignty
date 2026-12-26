@@ -28,4 +28,16 @@ public partial class WeaponData : Resource
 
     [Export]
     public float PostureDamage { get; set; } = 8.0f;
+
+    [Export]
+    public float BlockStability { get; set; } = 1.0f;
+
+    [Export]
+    public float ParryWindowSeconds { get; set; } = 0.18f;
+
+    [Export]
+    public float MomentumDamageScale { get; set; } = 1.0f;
+
+    [Export]
+    public float MomentumPostureScale { get; set; } = 1.0f;
 }

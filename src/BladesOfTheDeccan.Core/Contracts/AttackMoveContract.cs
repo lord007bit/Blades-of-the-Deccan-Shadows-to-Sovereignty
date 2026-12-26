@@ -14,4 +14,20 @@ public readonly record struct AttackMoveContract(
     float PostureMultiplier,
     bool IsParryable,
     bool IsBlockable
-);
+)
+{
+    /// <summary>Gets the windup duration in seconds.</summary>
+    public float WindupSeconds { get; init; } = 0.20f;
+
+    /// <summary>Gets the active hit-frame duration in seconds.</summary>
+    public float ActiveSeconds { get; init; } = 0.10f;
+
+    /// <summary>Gets the recovery duration in seconds.</summary>
+    public float RecoverySeconds { get; init; } = 0.30f;
+
+    /// <summary>Gets the impact hitstop duration in seconds.</summary>
+    public float HitstopSeconds { get; init; } = 0.08f;
+
+    /// <summary>Gets whether this resource describes a directional guard rather than an attack.</summary>
+    public bool IsBlock { get; init; }
+}
