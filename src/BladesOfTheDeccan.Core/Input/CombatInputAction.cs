@@ -41,4 +41,6 @@ public enum CombatInputAction
     CameraUp,
     /// <summary>Look down with a gamepad.</summary>
     CameraDown,
+    /// <summary>Cycle the lock-on target during group sparring.</summary>
+    TargetNext,
 }

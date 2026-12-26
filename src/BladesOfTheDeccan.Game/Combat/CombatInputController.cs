@@ -55,7 +55,8 @@ public partial class CombatInputController : Node
             blockHeld,
             Input.IsActionJustPressed(ActionName(CombatInputAction.Parry)),
             Input.IsActionJustPressed(ActionName(CombatInputAction.LockOn)),
-            Input.IsActionJustPressed(ActionName(CombatInputAction.StreamlinedGuard))
+            Input.IsActionJustPressed(ActionName(CombatInputAction.StreamlinedGuard)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.TargetNext))
         );
     }
 

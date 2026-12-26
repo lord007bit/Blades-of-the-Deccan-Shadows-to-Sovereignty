@@ -13,6 +13,7 @@ using BladesOfTheDeccan.Core.Contracts;
 /// <param name="ParryPressed">Whether parry was pressed this frame.</param>
 /// <param name="LockOnPressed">Whether lock-on was pressed this frame.</param>
 /// <param name="StreamlinedGuardPressed">Whether the accessibility toggle was pressed.</param>
+/// <param name="TargetNextPressed">Whether the lock-on target should advance.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct CombatInputState(
     Vector2 Move,
@@ -22,5 +23,6 @@ public readonly record struct CombatInputState(
     bool BlockHeld,
     bool ParryPressed,
     bool LockOnPressed,
-    bool StreamlinedGuardPressed
+    bool StreamlinedGuardPressed,
+    bool TargetNextPressed
 );

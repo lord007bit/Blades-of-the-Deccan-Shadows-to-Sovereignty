@@ -46,6 +46,8 @@ public static class CombatInputBindings
             InputBinding.Axis(CombatInputAction.CameraRight, 2, 1.0f),
             InputBinding.Axis(CombatInputAction.CameraUp, 3, -1.0f),
             InputBinding.Axis(CombatInputAction.CameraDown, 3, 1.0f),
+            InputBinding.Key(CombatInputAction.TargetNext, 4194306),
+            InputBinding.Button(CombatInputAction.TargetNext, 8),
         };
     }
 }
