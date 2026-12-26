@@ -6,8 +6,8 @@ from __future__ import annotations
 import sys
 
 
-CHUNK_LINES = 100
-MAX_CHUNKS = 12
+CHUNK_LINES = 20
+MAX_CHUNKS = 40
 
 
 def annotate(line: str) -> str:
