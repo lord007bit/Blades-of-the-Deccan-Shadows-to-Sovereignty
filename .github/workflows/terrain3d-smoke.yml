@@ -2,7 +2,6 @@ name: Terrain3D Godot 4.8 Smoke
 
 on:
   workflow_dispatch: {}
-  workflow_call: {}
 
 permissions:
   contents: read

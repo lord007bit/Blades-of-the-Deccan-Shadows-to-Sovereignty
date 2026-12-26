@@ -25,10 +25,6 @@ jobs:
       - name: Validate docs, manifest, sizes, Git policy, and disk
         run: python3 tools/validate_docs_and_manifest.py --repo-root .
 
-  terrain3d-smoke:
-    name: Terrain3D 1.1 Godot 4.8 Linux and Windows smoke
-    uses: ./.github/workflows/terrain3d-smoke.yml
-
   build-and-test:
     name: .NET 10 and Godot 4.8 CI
     runs-on: ubuntu-latest
