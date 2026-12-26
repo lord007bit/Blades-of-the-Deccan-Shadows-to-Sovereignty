@@ -39,8 +39,8 @@ public sealed class Wave5ASmokeTest : TestClass
             }
 
             DifficultyPresetContract contract = DataResourceMapper.ToContract(resource);
-            if (contract.Id != expectedIds[index] || contract.PostureMultiplier <= 0.0f
-                || contract.StealthPerceptionMultiplier <= 0.0f)
+            if (!string.Equals(contract.Id, expectedIds[index], StringComparison.Ordinal)
+                || contract.PostureMultiplier <= 0.0f || contract.StealthPerceptionMultiplier <= 0.0f)
             {
                 throw new InvalidOperationException($"Incomplete difficulty contract {contract.Id}.");
             }
@@ -57,8 +57,9 @@ public sealed class Wave5ASmokeTest : TestClass
         ArmorContract armorContract = DataResourceMapper.ToContract(armor);
         HubDefinition hubContract = DataResourceMapper.ToHubDefinition(hub);
         HistoricalCodexEntry codexContract = DataResourceMapper.ToCodexEntry(codex);
-        if (armorContract.Id != "mavla_cloth" || hubContract.Stations.Count != 4
-            || codexContract.Id != "rajgad_foothills")
+        if (!string.Equals(armorContract.Id, "mavla_cloth", StringComparison.Ordinal)
+            || hubContract.Stations.Count != 4
+            || !string.Equals(codexContract.Id, "rajgad_foothills", StringComparison.Ordinal))
         {
             throw new InvalidOperationException("Wave 5A resource mapping failed.");
         }
@@ -86,7 +87,7 @@ public sealed class Wave5ASmokeTest : TestClass
             }
 
             CampaignSaveLoadResult loaded = adapter.LoadOrCreate();
-            if (loaded.UsedFallback || loaded.Data.DifficultyPresetId != "master_subedar")
+            if (loaded.UsedFallback || !string.Equals(loaded.Data.DifficultyPresetId, "master_subedar", StringComparison.Ordinal))
             {
                 throw new InvalidOperationException("Save adapter round-trip failed.");
             }
@@ -97,7 +98,7 @@ public sealed class Wave5ASmokeTest : TestClass
             }
 
             CampaignSaveLoadResult recovered = adapter.LoadOrCreate();
-            if (!recovered.UsedFallback || recovered.Data.CurrentChapterId != "ch01_torna_rajgad")
+            if (!recovered.UsedFallback || !string.Equals(recovered.Data.CurrentChapterId, "ch01_torna_rajgad", StringComparison.Ordinal))
             {
                 throw new InvalidOperationException("Corrupt save did not use the default fallback.");
             }

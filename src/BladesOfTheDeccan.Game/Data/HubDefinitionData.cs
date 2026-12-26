@@ -1,5 +1,6 @@
 namespace BladesOfTheDeccan.Game.Data;
 
+using System;
 using Godot;
 
 /// <summary>Godot resource for a hub and its interactive station slots.</summary>
@@ -13,11 +14,11 @@ public partial class HubDefinitionData : Resource
     public string DisplayName { get; set; } = "Rajgad Foothills War Camp";
 
     [Export]
-    public PackedStringArray StationIds { get; set; } = new();
+    public string[] StationIds { get; set; } = Array.Empty<string>();
 
     [Export]
-    public PackedStringArray StationNames { get; set; } = new();
+    public string[] StationNames { get; set; } = Array.Empty<string>();
 
     [Export]
-    public PackedStringArray StationAssetPaths { get; set; } = new();
+    public string[] StationAssetPaths { get; set; } = Array.Empty<string>();
 }

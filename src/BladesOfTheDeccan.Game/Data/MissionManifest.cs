@@ -1,5 +1,6 @@
 namespace BladesOfTheDeccan.Game.Data;
 
+using System;
 using Godot;
 
 /// <summary>Godot resource for a chapter/era metadata slot.</summary>
@@ -34,5 +35,5 @@ public partial class MissionManifest : Resource
     public string HubId { get; set; } = "rajgad_foothills_war_camp";
 
     [Export]
-    public PackedStringArray EntryRouteIds { get; set; } = new();
+    public string[] EntryRouteIds { get; set; } = Array.Empty<string>();
 }

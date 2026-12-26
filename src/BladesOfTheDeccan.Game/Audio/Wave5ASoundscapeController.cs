@@ -325,7 +325,7 @@ public partial class Wave5ASoundscapeController : Node
     private static AudioStream? LoadAudio(string path) =>
         ResourceLoader.Exists(path) ? GD.Load<AudioStream>(path) : null;
 
-    private static AudioStreamWAV CreateProceduralStream(int variant)
+    private static AudioStreamWav CreateProceduralStream(int variant)
     {
         const int sampleRate = 22050;
         const int sampleCount = 2048;
@@ -338,13 +338,13 @@ public partial class Wave5ASoundscapeController : Node
             bytes[index * 2 + 1] = (byte)((sample >> 8) & 0xff);
         }
 
-        return new AudioStreamWAV
+        return new AudioStreamWav
         {
-            Data = new PackedByteArray(bytes),
-            Format = AudioStreamWAV.Format.Format16Bits,
+            Data = bytes,
+            Format = AudioStreamWav.Format.Format16Bits,
             MixRate = sampleRate,
             Stereo = false,
-            LoopMode = AudioStreamWAV.LoopMode.LoopForward,
+            LoopMode = AudioStreamWav.LoopMode.LoopForward,
             LoopBegin = 0,
             LoopEnd = sampleCount,
         };

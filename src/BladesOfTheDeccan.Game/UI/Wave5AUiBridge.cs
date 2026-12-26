@@ -272,7 +272,14 @@ public partial class Wave5AUiBridge : Node
         };
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _hudLayer.AddChild(root);
+        BuildSubtitleUi(root);
+        BuildCodexUi(root);
+        BuildSpatialBark();
+        LayoutPanels();
+    }
 
+    private void BuildSubtitleUi(Control root)
+    {
         _subtitlePanel = new PanelContainer
         {
             Name = "SubtitlePanel",
@@ -288,16 +295,14 @@ public partial class Wave5AUiBridge : Node
         _subtitleLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         subtitleBox.AddChild(_speakerLabel);
         subtitleBox.AddChild(_subtitleLabel);
-
         _barkLabel = MakeLabel("MavlaBark", 24);
         _barkLabel.Position = new Vector2(24.0f, 24.0f);
         root.AddChild(_barkLabel);
+    }
 
-        _codexPanel = new PanelContainer
-        {
-            Name = "CodexReaderPanel",
-            Visible = false,
-        };
+    private void BuildCodexUi(Control root)
+    {
+        _codexPanel = new PanelContainer { Name = "CodexReaderPanel", Visible = false };
         _codexPanel.AddThemeStyleboxOverride("panel", MakePanelStyle());
         root.AddChild(_codexPanel);
         var codexBox = new VBoxContainer { Name = "CodexBox" };
@@ -317,7 +322,10 @@ public partial class Wave5AUiBridge : Node
         _codexCloseButton = new Button { Name = "CloseCodex", Text = "Close Codex" };
         _codexCloseButton.Pressed += OnCloseCodex;
         codexBox.AddChild(_codexCloseButton);
+    }
 
+    private void BuildSpatialBark()
+    {
         _spatialBark = new Label3D
         {
             Name = "SpatialMavlaBark",
@@ -331,7 +339,6 @@ public partial class Wave5AUiBridge : Node
             Visible = false,
         };
         AddChild(_spatialBark);
-        LayoutPanels();
     }
 
     private Label MakeLabel(string name, int fontSize)
