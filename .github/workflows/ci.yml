@@ -145,6 +145,21 @@ jobs:
           status=0
           godot --headless --path src/BladesOfTheDeccan.Game --run-tests=Wave5ASmokeTest --quit-on-finish > /tmp/wave5a-godot-tests.log 2>&1 || status=$?
           cat /tmp/wave5a-godot-tests.log
+          python3 - <<'PY' || status=$?
+          from pathlib import Path
+          import re
+
+          log = Path('/tmp/wave5a-godot-tests.log').read_text(encoding='utf-8', errors='replace')
+          required = (
+              'Wave5AResourcesMapToCoreContracts',
+              'Wave5ASaveAdapterRoundTripsAndFallsBack',
+              'Wave5AUiAndAudioBridgesAreLifecycleSafe',
+              'Wave5ACinematicDirectorSkipsAndHandsOffSafely',
+          )
+          missing = [name for name in required if f'Wave5ASmokeTest::{name}' not in log]
+          if missing or not re.search(r'Passed:\s*4\s*\|', log) or not re.search(r'Failed:\s*0\s*\|', log):
+              raise SystemExit(f'Wave 5A test discovery/report validation failed; missing={missing}')
+          PY
           exit "$status"
       - name: Recheck repository policy
         run: python3 tools/validate_docs_and_manifest.py --repo-root .
