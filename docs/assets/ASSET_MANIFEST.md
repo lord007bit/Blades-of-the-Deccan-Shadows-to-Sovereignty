@@ -14,3 +14,4 @@ Human-approved Mixamo and commercial runtime exports are permitted by the Wave 1
 | assets/fonts/OFL.txt | https://raw.githubusercontent.com/notofonts/devanagari/NotoSansDevanagari-v2.007/OFL.txt | OFL-1.1 | autonomous Tier 1 font fetch | Upstream SIL Open Font License text from the pinned v2.007 tag |
 | assets/blockout/wave1a_blockout_smoke.glb | Headless Blender 4.5.0 recipe: tools/blender_smoke.py | Self-authored | autonomous Tier 2 procedural bake | Valid glTF 2.0 smoke output; node Wave1A_Blockout; raw authoring inputs remain gitignored |
 | assets/blockout/wave2_weapons.glb | Headless Blender 4.5.0 recipe: tools/blender_wave2.py | Self-authored | autonomous Tier 2 procedural bake | Lean runtime output; raw authoring inputs remain gitignored |
+| assets/blockout/wave2_courtyard_props.glb | Headless Blender 4.5.0 recipe: tools/blender_wave2.py | Self-authored | autonomous Tier 2 procedural bake | Lean runtime output; raw authoring inputs remain gitignored |
