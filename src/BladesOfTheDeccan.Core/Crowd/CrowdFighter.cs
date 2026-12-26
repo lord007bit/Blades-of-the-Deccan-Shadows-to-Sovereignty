@@ -3,7 +3,7 @@ namespace BladesOfTheDeccan.Core.Crowd;
 using System.Numerics;
 using System.Runtime.InteropServices;
 
-/// <summary>Immutable fighter state used by concentric deterministic crowd simulation.</summary>
+/// <summary>Value-type fighter state used by concentric deterministic crowd simulation.</summary>
 /// <param name="Id">Stable pooled fighter identifier.</param>
 /// <param name="Tier">Current concentric simulation tier.</param>
 /// <param name="Position">World-space position in metres.</param>
@@ -15,7 +15,7 @@ using System.Runtime.InteropServices;
 /// <param name="Tint">Saffron/team tint as a linear RGBA value.</param>
 /// <param name="IsActive">Whether this pooled slot currently represents an active fighter.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct CrowdFighter(
+public record struct CrowdFighter(
     int Id,
     BattlefieldTier Tier,
     Vector3 Position,

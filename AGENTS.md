@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Wave 3A (Foundation for Vertical Stealth, Modular Sahyadri Fort Grammar & Caves) is the active scope. Do not start the Wave 3B playable fort infiltration scene or produce its Windows Release ZIP in the same task. After Wave 3A passes full CI, leave the PR unmerged for review and report the remaining Wave 3B work.
+Wave 4A (Foundation for 4-Command Mavla Squad Tactics, Concentric Tier A/B/C Crowd Engine & Blender VAT Bakes) is the active scope. Continue procedural/blockout humanoid rigs for Tier A; Tier 3 rigs remain deferred to Wave 5B/6A. After Wave 4A passes full CI, leave the PR unmerged for review and summarize Wave 4B: the playable 120+ fighter siege stress arena, interactive Mouse+KB/Gamepad squad controls/HUD, F3 live A/B/C stress toggles, and the Wave 4 Windows Release ZIP. Do not merge the Wave 4A PR or produce that release in this task.
 
 ## Authority and paths
 
@@ -35,4 +35,4 @@ The two documents formerly at repository root have been moved; do not recreate d
 - Keep raw authoring inputs in gitignored `incoming/` and never commit them.
 - Log every committed asset and license in `docs/assets/`. Human-approved Mixamo/commercial runtime exports are allowed by ADR-0003, but still require provenance and approval metadata.
 - Tier 1 and Tier 2 asset jobs are manual-trigger GitHub Actions workflows. Do not perform those downloads/bakes on the Windows playtest PC.
-- At the end of every completed playtest-gated Wave, produce a Windows Release `.zip` on GitHub Actions and stop for human playtesting on the GTX 1650 PC. Wave 3A is explicitly reserved for CI review only: do not produce the Wave 3 ZIP until Wave 3B. Never claim FPS/VRAM/lighting/combat-feel sign-off from headless Linux.
+- Wave 4A is reserved for CI review only: do not produce the Wave 4 Windows Release ZIP until Wave 4B. At the end of a completed playtest-gated Wave, produce the authorized Windows Release `.zip` on GitHub Actions and stop for human playtesting on the GTX 1650 PC. Never claim FPS/VRAM/lighting/combat-feel sign-off from headless Linux.

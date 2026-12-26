@@ -54,6 +54,9 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     /// <summary>Gets the fixed pooled capacity; it never grows during combat.</summary>
     public int Capacity => PoolCapacity;
 
+    /// <summary>Gets the fixed managed bulk-buffer capacity in floats.</summary>
+    public int BufferCapacity => _renderBuffer.Length;
+
     /// <summary>Gets the number of instances submitted for drawing.</summary>
     public int VisibleFighterCount => _visibleCount;
 

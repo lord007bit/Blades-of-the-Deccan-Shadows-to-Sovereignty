@@ -45,7 +45,7 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
             }
 
             if (crowd.Multimesh.InstanceCount != 180
-                || crowd.Multimesh.Buffer.Length != 180 * 20)
+                || crowd.BufferCapacity != 180 * 20)
             {
                 throw new InvalidOperationException("Combat changed the fixed VAT buffer allocation.");
             }

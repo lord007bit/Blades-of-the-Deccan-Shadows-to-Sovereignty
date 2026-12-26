@@ -245,7 +245,9 @@ def draw_ellipse(canvas: np.ndarray, cx: int, cy: int, rx: int, ry: int, color) 
     height, width = canvas.shape[:2]
     yy, xx = np.ogrid[:height, :width]
     mask = ((xx - cx) / max(rx, 1)) ** 2 + ((yy - cy) / max(ry, 1)) ** 2 <= 1.0
-    canvas[mask, :3] = color
+    canvas[mask, 0] = color[0]
+    canvas[mask, 1] = color[1]
+    canvas[mask, 2] = color[2]
     canvas[mask, 3] = 1.0
 
 
@@ -303,7 +305,7 @@ def make_banner_texture(output: Path) -> None:
     pixels[..., 1] = 0.25 + 0.08 * np.cos(yy / 24.0)
     pixels[..., 2] = 0.025
     stripe = (xx // 32) % 2 == 0
-    pixels[stripe, 1] += 0.10
+    pixels[..., 1] += stripe.astype(np.float32) * 0.10
     save_png(pixels, output, "Wave4A_Bhagwa_Cloth")
 
 
