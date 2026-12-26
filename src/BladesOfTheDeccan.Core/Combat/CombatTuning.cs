@@ -1,5 +1,7 @@
 namespace BladesOfTheDeccan.Core.Combat;
 
+using System.Runtime.InteropServices;
+
 /// <summary>Engine-independent tuning for defensive and impact rules.</summary>
 /// <param name="MaxHealth">Health at the start of a duel.</param>
 /// <param name="MaxPosture">Posture pressure that causes a break.</param>
@@ -13,6 +15,7 @@ namespace BladesOfTheDeccan.Core.Combat;
 /// <param name="MomentumDecaySeconds">Time to shed momentum at rest.</param>
 /// <param name="MaxMomentumDamageBonus">Maximum damage bonus at full momentum.</param>
 /// <param name="MaxMomentumPostureBonus">Maximum posture bonus at full momentum.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct CombatTuning(
     float MaxHealth,
     float MaxPosture,

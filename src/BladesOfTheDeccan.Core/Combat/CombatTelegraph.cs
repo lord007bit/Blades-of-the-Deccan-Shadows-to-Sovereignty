@@ -1,5 +1,6 @@
 namespace BladesOfTheDeccan.Core.Combat;
 
+using System.Runtime.InteropServices;
 using BladesOfTheDeccan.Core.Contracts;
 
 /// <summary>An immutable telegraph description derived from move data.</summary>

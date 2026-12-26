@@ -87,10 +87,10 @@ public partial class CombatCameraController : Node3D
         }
 
         Vector2 stickLook = Input.GetVector(
-            Name(CombatInputAction.CameraLeft),
-            Name(CombatInputAction.CameraRight),
-            Name(CombatInputAction.CameraUp),
-            Name(CombatInputAction.CameraDown)
+            ActionName(CombatInputAction.CameraLeft),
+            ActionName(CombatInputAction.CameraRight),
+            ActionName(CombatInputAction.CameraUp),
+            ActionName(CombatInputAction.CameraDown)
         );
         Vector2 look = _mouseLook + stickLook;
         _mouseLook = Vector2.Zero;
@@ -102,7 +102,7 @@ public partial class CombatCameraController : Node3D
             new System.Numerics.Vector3(playerPosition.X, playerPosition.Y, playerPosition.Z),
             new System.Numerics.Vector3(targetPosition.X, targetPosition.Y, targetPosition.Z),
             hasTarget,
-            Input.IsActionJustPressed(Name(CombatInputAction.LockOn)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.LockOn)),
             (float)delta,
             0.0025f
         ));
@@ -137,7 +137,7 @@ public partial class CombatCameraController : Node3D
         _camera.LookAt(desiredPosition + ToGodot(pose.Forward), Vector3.Up);
     }
 
-    private StringName Name(CombatInputAction action) => _actionNames[(int)action];
+    private StringName ActionName(CombatInputAction action) => _actionNames[(int)action];
 
     private static System.Numerics.Vector3 ToCore(Vector3 value) =>
         new(value.X, value.Y, value.Z);

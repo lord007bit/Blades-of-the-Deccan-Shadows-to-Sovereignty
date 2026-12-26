@@ -36,7 +36,7 @@ public partial class SparringCourtyardController : Node
     private Label? _guardLabel;
     private Button? _remapButton;
     private bool _awaitingRemap;
-    private float _uiRemaining;
+    private double _uiRemaining;
 
     /// <summary>Gets or sets the scene root that owns the procedural blockouts.</summary>
     public Node3D? Root { get; set; }

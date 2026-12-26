@@ -1,5 +1,7 @@
 namespace BladesOfTheDeccan.Core.Combat;
 
+using System.Runtime.InteropServices;
+
 /// <summary>The result of an incoming attack resolved against the local defender.</summary>
 /// <param name="Outcome">Defensive result category.</param>
 /// <param name="HealthDamage">Health damage applied to the local defender.</param>

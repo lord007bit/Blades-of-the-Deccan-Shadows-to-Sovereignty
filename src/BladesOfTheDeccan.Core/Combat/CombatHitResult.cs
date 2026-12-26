@@ -1,5 +1,6 @@
 namespace BladesOfTheDeccan.Core.Combat;
 
+using System.Runtime.InteropServices;
 using BladesOfTheDeccan.Core.Contracts;
 
 /// <summary>The result of an outgoing active-frame hit.</summary>
@@ -10,6 +11,7 @@ using BladesOfTheDeccan.Core.Contracts;
 /// <param name="HitstopSeconds">Impact freeze requested by the hit.</param>
 /// <param name="Direction">Attack direction.</param>
 /// <param name="Momentum">Momentum used for this hit.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct CombatHitResult(
     CombatOutcome Outcome,
     ulong TargetId,

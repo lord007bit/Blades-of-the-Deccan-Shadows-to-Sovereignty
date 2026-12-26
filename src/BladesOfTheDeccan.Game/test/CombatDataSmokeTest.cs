@@ -33,7 +33,9 @@ public sealed class CombatDataSmokeTest : TestClass
             }
 
             WeaponContract contract = DataResourceMapper.ToContract(resource);
-            if (contract.Id != ids[index] || contract.BlockStability <= 0.0f || contract.ParryWindowSeconds <= 0.0f)
+            if (!string.Equals(contract.Id, ids[index], StringComparison.Ordinal)
+                || contract.BlockStability <= 0.0f
+                || contract.ParryWindowSeconds <= 0.0f)
             {
                 throw new InvalidOperationException($"Invalid weapon contract {contract.Id}.");
             }

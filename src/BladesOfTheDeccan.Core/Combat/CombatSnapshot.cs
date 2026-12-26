@@ -13,6 +13,7 @@ using BladesOfTheDeccan.Core.Contracts;
 /// <param name="IsBlocking">Whether a manual guard is held.</param>
 /// <param name="StreamlinedGuard">Whether directional guarding is replaced by timing parries.</param>
 /// <param name="HitstopRemainingSeconds">Remaining impact freeze time.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct CombatSnapshot(
     CombatPhase Phase,
     CombatDirection Direction,
