@@ -8,13 +8,15 @@ using System.Runtime.InteropServices;
 /// <param name="TierCCapacity">Maximum active far-vista fighter count.</param>
 /// <param name="InitialTierACount">Number of full-AI fighters allocated at construction.</param>
 /// <param name="InitialTierBCount">Number of deterministic instanced fighters allocated at construction.</param>
+/// <param name="UseSiegeBands">Whether to use the Wave 4B 18/55/150 metre tier bands and hysteresis.</param>
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct CrowdConfiguration(
     int TierACapacity,
     int TierBCapacity,
     int TierCCapacity,
     int InitialTierACount,
-    int InitialTierBCount
+    int InitialTierBCount,
+    bool UseSiegeBands = false
 )
 {
     /// <summary>Returns the standard 20 full-AI, 120 instanced, and 40 reserve configuration.</summary>

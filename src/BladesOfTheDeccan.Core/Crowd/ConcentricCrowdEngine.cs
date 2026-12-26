@@ -21,10 +21,13 @@ public sealed class ConcentricCrowdEngine
     private const int LaneCount = 8;
     private const float PromoteDistance = 24.0f;
     private const float DemoteDistance = 34.0f;
+    private const float SiegePromoteDistance = 18.0f;
+    private const float SiegeDemoteDistance = 22.0f;
     private const float PromoteHoldSeconds = 0.75f;
     private const float DemoteHoldSeconds = 1.25f;
     private const float ReserveDistance = 55.0f;
     private const float DespawnDistance = 140.0f;
+    private const float SiegeDespawnDistance = 150.0f;
     private const float LaneBlendSeconds = 1.5f;
     private const float ArrowFlightSeconds = 0.8f;
     private const int MaxArrows = 64;
@@ -42,6 +45,10 @@ public sealed class ConcentricCrowdEngine
     private readonly int _tierCCapacity;
     private readonly int _initialTierACount;
     private readonly int _initialTierBCount;
+    private readonly bool _useSiegeBands;
+    private readonly float _promoteDistance;
+    private readonly float _demoteDistance;
+    private readonly float _despawnDistance;
     private int _tierACount;
     private int _tierACountAtTickStart;
     private int _tierBCount;
@@ -65,6 +72,10 @@ public sealed class ConcentricCrowdEngine
         _tierCCapacity = config.TierCCapacity;
         _initialTierACount = config.InitialTierACount;
         _initialTierBCount = config.InitialTierBCount;
+        _useSiegeBands = config.UseSiegeBands;
+        _promoteDistance = _useSiegeBands ? SiegePromoteDistance : PromoteDistance;
+        _demoteDistance = _useSiegeBands ? SiegeDemoteDistance : DemoteDistance;
+        _despawnDistance = _useSiegeBands ? SiegeDespawnDistance : DespawnDistance;
         int capacity = checked(config.TierACapacity + config.TierBCapacity + config.TierCCapacity);
         _fighters = new CrowdFighter[capacity];
         _promotionTime = new float[capacity];
@@ -354,7 +365,7 @@ public sealed class ConcentricCrowdEngine
                 TickTierB(index, ref fighter, deltaSeconds, distance);
                 break;
             case BattlefieldTier.TierC:
-                TickTierC(ref fighter, deltaSeconds, distance);
+                TickTierC(index, ref fighter, deltaSeconds, distance);
                 break;
             default:
                 throw new InvalidOperationException("Unknown battlefield tier.");
@@ -367,7 +378,7 @@ public sealed class ConcentricCrowdEngine
     {
         UpdateTierA(ref fighter, deltaSeconds);
         float distance = Vector3.Distance(fighter.Position, FocusPosition);
-        if (distance < DemoteDistance)
+        if (distance < _demoteDistance)
         {
             _demotionTime[index] = 0.0f;
             return;
@@ -401,7 +412,24 @@ public sealed class ConcentricCrowdEngine
     {
         UpdateTierB(ref fighter, deltaSeconds, index, distance);
         distance = Vector3.Distance(fighter.Position, FocusPosition);
-        if (distance > PromoteDistance || _tierACountAtTickStart >= _tierACapacity
+        if (_useSiegeBands && distance > ReserveDistance)
+        {
+            _promotionTime[index] = 0.0f;
+            _demotionTime[index] += deltaSeconds;
+            if (_demotionTime[index] >= DemoteHoldSeconds && _tierCCount < _tierCCapacity)
+            {
+                ChangeTier(ref fighter, BattlefieldTier.TierC);
+            }
+            else if (_tierCCount >= _tierCCapacity)
+            {
+                _demotionTime[index] = 0.0f;
+            }
+
+            return;
+        }
+
+        _demotionTime[index] = 0.0f;
+        if (distance > _promoteDistance || _tierACountAtTickStart >= _tierACapacity
             || _tierACount >= _tierACapacity)
         {
             _promotionTime[index] = 0.0f;
@@ -416,17 +444,40 @@ public sealed class ConcentricCrowdEngine
         }
     }
 
-    private void TickTierC(ref CrowdFighter fighter, float deltaSeconds, float distance)
+    private void TickTierC(int index, ref CrowdFighter fighter, float deltaSeconds, float distance)
     {
         UpdateTierC(ref fighter, deltaSeconds, distance);
         distance = Vector3.Distance(fighter.Position, FocusPosition);
-        if (distance > DespawnDistance)
+        if (distance > _despawnDistance)
         {
             SetActive(ref fighter, false);
+            return;
         }
-        else if (distance < ReserveDistance && _tierBCount < _tierBCapacity)
+
+        if (!_useSiegeBands)
+        {
+            if (distance < ReserveDistance && _tierBCount < _tierBCapacity)
+            {
+                ChangeTier(ref fighter, BattlefieldTier.TierB);
+            }
+
+            return;
+        }
+
+        if (distance >= ReserveDistance)
+        {
+            _promotionTime[index] = 0.0f;
+            return;
+        }
+
+        _promotionTime[index] += deltaSeconds;
+        if (_promotionTime[index] >= PromoteHoldSeconds && _tierBCount < _tierBCapacity)
         {
             ChangeTier(ref fighter, BattlefieldTier.TierB);
+        }
+        else if (_tierBCount >= _tierBCapacity)
+        {
+            _promotionTime[index] = 0.0f;
         }
     }
 

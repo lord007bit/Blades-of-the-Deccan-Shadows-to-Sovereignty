@@ -78,7 +78,7 @@ public partial class SiegeArenaController : SparringCourtyardController
         Root = this;
         base._Ready();
         _combatInput = GetNode<CombatInputController>("CombatInputController");
-        _crowd = new ConcentricCrowdEngine(new CrowdConfiguration(20, 100, 100, 20, 60));
+        _crowd = new ConcentricCrowdEngine(new CrowdConfiguration(20, 100, 100, 20, 60, UseSiegeBands: true));
         _squad = new MavlaSquadStateMachine(
             SquadUnitCount,
             _lights,

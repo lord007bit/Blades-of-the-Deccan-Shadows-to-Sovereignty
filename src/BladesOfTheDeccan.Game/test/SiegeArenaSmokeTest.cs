@@ -82,6 +82,7 @@ public sealed class SiegeArenaSmokeTest : TestClass
             throw new InvalidOperationException("Release F3 telemetry is missing from the siege scene.");
         }
 
+        hud._Process(0.2);
         telemetry.Visible = true;
         telemetry._Process(0.3);
         if (!telemetry.TelemetryText.Contains("Tier A promotions/demotions:", StringComparison.Ordinal)

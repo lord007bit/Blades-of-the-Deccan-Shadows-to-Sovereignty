@@ -63,7 +63,6 @@ public partial class SiegeHud : CanvasLayer
         _player = player;
         _weaponIndex = weaponIndex;
         _tokenCount = tokenCount;
-        UpdateText();
     }
 
     public override void _Ready()

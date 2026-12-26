@@ -101,12 +101,16 @@ public static class CombatInputBindings
         return new[]
         {
             InputBinding.Key(CombatInputAction.SquadHoldChokepoint, 50),
+            InputBinding.Mouse(CombatInputAction.SquadHoldChokepoint, 4),
             InputBinding.Button(CombatInputAction.SquadHoldChokepoint, 25),
             InputBinding.Key(CombatInputAction.SquadFlankAmbush, 52),
+            InputBinding.Mouse(CombatInputAction.SquadFlankAmbush, 5),
             InputBinding.Button(CombatInputAction.SquadFlankAmbush, 26),
             InputBinding.Key(CombatInputAction.SquadVolley, 53),
+            InputBinding.Mouse(CombatInputAction.SquadVolley, 6),
             InputBinding.Button(CombatInputAction.SquadVolley, 27),
             InputBinding.Key(CombatInputAction.SquadShadowStealth, 54),
+            InputBinding.Mouse(CombatInputAction.SquadShadowStealth, 7),
             InputBinding.Button(CombatInputAction.SquadShadowStealth, 28),
             InputBinding.Key(CombatInputAction.ResetSiege, 55),
             InputBinding.Button(CombatInputAction.ResetSiege, 29),
