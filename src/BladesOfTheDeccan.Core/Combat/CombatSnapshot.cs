@@ -1,5 +1,6 @@
 namespace BladesOfTheDeccan.Core.Combat;
 
+using System.Runtime.InteropServices;
 using BladesOfTheDeccan.Core.Contracts;
 
 /// <summary>A value-type snapshot suitable for UI and telemetry without allocation.</summary>
