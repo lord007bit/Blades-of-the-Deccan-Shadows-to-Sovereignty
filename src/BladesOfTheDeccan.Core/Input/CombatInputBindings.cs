@@ -37,6 +37,7 @@ public static class CombatInputBindings
             InputBinding.Key(CombatInputAction.LockOn, 71),
             InputBinding.Button(CombatInputAction.LockOn, 7),
             InputBinding.Key(CombatInputAction.StreamlinedGuard, 84),
+            InputBinding.Key(CombatInputAction.StreamlinedGuard, 71),
             InputBinding.Button(CombatInputAction.StreamlinedGuard, 4),
             InputBinding.Axis(CombatInputAction.MoveForward, 1, -1.0f),
             InputBinding.Axis(CombatInputAction.MoveBackward, 1, 1.0f),
@@ -48,6 +49,14 @@ public static class CombatInputBindings
             InputBinding.Axis(CombatInputAction.CameraDown, 3, 1.0f),
             InputBinding.Key(CombatInputAction.TargetNext, 4194306),
             InputBinding.Button(CombatInputAction.TargetNext, 8),
+            InputBinding.Key(CombatInputAction.Encounter1v1, 49),
+            InputBinding.Button(CombatInputAction.Encounter1v1, 0),
+            InputBinding.Key(CombatInputAction.Encounter1v3, 51),
+            InputBinding.Button(CombatInputAction.Encounter1v3, 5),
+            InputBinding.Key(CombatInputAction.EncounterReset, 82),
+            InputBinding.Button(CombatInputAction.EncounterReset, 6),
+            InputBinding.Key(CombatInputAction.WeaponNext, 66),
+            InputBinding.Axis(CombatInputAction.WeaponNext, 5, 1.0f),
         };
     }
 }

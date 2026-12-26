@@ -158,31 +158,6 @@ public partial class SparringCourtyardController : Node
             GetViewport().SetInputAsHandled();
             return;
         }
-
-        if (@event is not InputEventKey key || !key.Pressed || key.Echo)
-        {
-            return;
-        }
-
-        switch (key.Keycode)
-        {
-            case Key.Key1:
-                SetEncounterMode(1);
-                break;
-            case Key.Key3:
-                SetEncounterMode(3);
-                break;
-            case Key.R:
-                ResetEncounter();
-                break;
-            case Key.G:
-                ToggleStreamlinedGuard();
-                break;
-            default:
-                return;
-        }
-
-        GetViewport().SetInputAsHandled();
     }
 
     public override void _PhysicsProcess(double delta)
@@ -194,6 +169,11 @@ public partial class SparringCourtyardController : Node
 
         float step = (float)delta;
         CombatInputState input = _input.CurrentState;
+        if (HandleCourtyardInput(input))
+        {
+            return;
+        }
+
         if (input.TargetNextPressed)
         {
             CycleTarget();
@@ -240,6 +220,35 @@ public partial class SparringCourtyardController : Node
         }
 
         _lastPlayerHitstop = hitstop;
+    }
+
+    private bool HandleCourtyardInput(CombatInputState input)
+    {
+        if (input.Encounter1v1Pressed)
+        {
+            SetEncounterMode(1);
+            return true;
+        }
+
+        if (input.Encounter1v3Pressed)
+        {
+            SetEncounterMode(3);
+            return true;
+        }
+
+        if (input.EncounterResetPressed)
+        {
+            ResetEncounter();
+            return true;
+        }
+
+        if (input.WeaponNextPressed)
+        {
+            SelectWeapon((_weaponIndex + 1) % WeaponCount);
+            return true;
+        }
+
+        return false;
     }
 
     public override void _Process(double delta)
