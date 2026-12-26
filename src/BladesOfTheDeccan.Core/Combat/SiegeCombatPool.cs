@@ -329,7 +329,7 @@ public sealed class SiegeCombatPool
         }
     }
 
-    private static ulong DuelistId(int index) => DuelistIdPrefix | (ulong)(index + 1);
+    private static ulong DuelistId(int index) => DuelistIdPrefix + (ulong)(uint)(index + 1);
 
     private static void ValidateIndex(int index)
     {
