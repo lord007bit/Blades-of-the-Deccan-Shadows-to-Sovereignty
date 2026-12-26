@@ -87,6 +87,7 @@ public sealed class Wave3FortSmokeTest : TestClass
                 controller.SelectRoute(route);
                 if (controller.RouteIndex != route || controller.CheckpointIndex != 0)
                 {
+                    GD.PushError($"Route selection failed at {route}: index={controller.RouteIndex}, checkpoint={controller.CheckpointIndex}.");
                     throw new InvalidOperationException($"Route selection failed at {route}.");
                 }
 
@@ -94,12 +95,14 @@ public sealed class Wave3FortSmokeTest : TestClass
                 controller.AdvanceCheckpoint();
                 if (controller.CheckpointIndex != 1 % count)
                 {
+                    GD.PushError($"Checkpoint advance failed at {route}: count={count}, checkpoint={controller.CheckpointIndex}.");
                     throw new InvalidOperationException($"Checkpoint advance failed at {route}.");
                 }
 
                 controller.ResetRoute();
                 if (controller.CheckpointIndex != 0 || controller.CombatActive)
                 {
+                    GD.PushError($"Route reset failed at {route}: checkpoint={controller.CheckpointIndex}, combat={controller.CombatActive}.");
                     throw new InvalidOperationException($"Route reset failed at {route}.");
                 }
             }
@@ -107,18 +110,21 @@ public sealed class Wave3FortSmokeTest : TestClass
             controller.ToggleMonsoon();
             if (controller.MonsoonEnabled)
             {
+                GD.PushError($"Monsoon toggle did not change the preset: enabled={controller.MonsoonEnabled}.");
                 throw new InvalidOperationException("Monsoon toggle did not change the preset.");
             }
 
             controller.ToggleMonsoon();
             if (instance.GetNodeOrNull("GraphicsPresetController") is not GraphicsPresetController graphics)
             {
+                GD.PushError("Graphics preset controller is missing.");
                 throw new InvalidOperationException("Graphics preset controller is missing.");
             }
 
             graphics.SetQuality(GraphicsQuality.Ultra);
             if (graphics.AppliedQuality != GraphicsQuality.Ultra)
             {
+                GD.PushError($"Ultra graphics selection was not preserved: applied={graphics.AppliedQuality}, selected={graphics.Quality}.");
                 throw new InvalidOperationException("Ultra graphics selection was not preserved.");
             }
         }
