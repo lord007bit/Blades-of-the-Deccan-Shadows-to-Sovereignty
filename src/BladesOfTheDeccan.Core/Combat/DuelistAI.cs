@@ -278,7 +278,7 @@ public sealed class DuelistAI
         ValidateNonNegative(input.DeltaSeconds, nameof(input.DeltaSeconds));
         if (!float.IsFinite(input.TowardTarget.X) || !float.IsFinite(input.TowardTarget.Y))
         {
-            throw new ArgumentOutOfRangeException(nameof(input.TowardTarget));
+            throw new ArgumentOutOfRangeException(nameof(input));
         }
     }
 
