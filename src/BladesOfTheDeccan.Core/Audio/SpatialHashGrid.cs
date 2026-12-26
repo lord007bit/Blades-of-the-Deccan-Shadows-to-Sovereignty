@@ -177,7 +177,6 @@ public sealed class SpatialHashGrid
             X = location.X,
             Y = location.Y,
             Z = location.Z,
-            Used = true,
         };
         _table[slot] = cellIndex + 1;
         _cellCount++;
@@ -193,7 +192,7 @@ public sealed class SpatialHashGrid
         return new GridCellLocation(x, y, z);
     }
 
-    private int CellCoordinate(float value)
+    private static int CellCoordinate(float value)
     {
         if (!float.IsFinite(value) || value > int.MaxValue || value < int.MinValue)
         {
@@ -273,6 +272,5 @@ public sealed class SpatialHashGrid
         public int Z;
         public int Count;
         public int NextSlot;
-        public bool Used;
     }
 }

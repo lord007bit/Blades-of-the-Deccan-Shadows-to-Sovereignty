@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Wave 1A repository foundation is the active scope. Do not start Wave 1B data contracts, Wave 1C gameplay/telemetry, or later-wave systems in the same task unless the user explicitly requests them. After Wave 1A verification, stop and report the result.
+Wave 3A (Foundation for Vertical Stealth, Modular Sahyadri Fort Grammar & Caves) is the active scope. Do not start the Wave 3B playable fort infiltration scene or produce its Windows Release ZIP in the same task. After Wave 3A passes full CI, leave the PR unmerged for review and report the remaining Wave 3B work.
 
 ## Authority and paths
 
@@ -35,4 +35,4 @@ The two documents formerly at repository root have been moved; do not recreate d
 - Keep raw authoring inputs in gitignored `incoming/` and never commit them.
 - Log every committed asset and license in `docs/assets/`. Human-approved Mixamo/commercial runtime exports are allowed by ADR-0003, but still require provenance and approval metadata.
 - Tier 1 and Tier 2 asset jobs are manual-trigger GitHub Actions workflows. Do not perform those downloads/bakes on the Windows playtest PC.
-- At the end of every completed Wave, produce a Windows Release `.zip` on GitHub Actions and stop for human playtesting on the GTX 1650 PC. Never claim FPS/VRAM/lighting/combat-feel sign-off from headless Linux.
+- At the end of every completed playtest-gated Wave, produce a Windows Release `.zip` on GitHub Actions and stop for human playtesting on the GTX 1650 PC. Wave 3A is explicitly reserved for CI review only: do not produce the Wave 3 ZIP until Wave 3B. Never claim FPS/VRAM/lighting/combat-feel sign-off from headless Linux.

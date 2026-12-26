@@ -28,3 +28,16 @@ This register records the license terms associated with manifest entries. Add th
 | --- | --- | --- |
 | Self-authored | `assets/blockout/wave2_weapons.glb` | Headless Blender 4.5.0 bake in run `51894851607`; valid glTF 2.0, 32,932 bytes, four weapon roots and named sockets. |
 | Self-authored | `assets/blockout/wave2_courtyard_props.glb` | Headless Blender 4.5.0 bake in run `51894949038`; valid glTF 2.0, 23,888 bytes, courtyard props and spawn/socket markers. |
+
+## Wave 3A Tier 1 and Tier 2 assets
+
+| License | Asset path | Verification |
+| --- | --- | --- |
+| CC0 | `assets/sky/qwantani_night_puresky_1k.hdr` | Poly Haven CC0 night HDRI, 1K HDR, 1,389,258 bytes; Tier 1 run `51904606761`. |
+| CC0 | `assets/sky/satara_night_1k.hdr` | Poly Haven CC0 night HDRI, 1K HDR, 1,873,456 bytes; Tier 1 run `51904782865`. |
+| CC0 | `assets/textures/basalt/volcanic_rock_tiles_arm_1k.jpg` | Poly Haven CC0 ARM PBR map, 1K JPG, 788,302 bytes; Tier 1 run `51904849445`. |
+| CC0 | `assets/textures/basalt/volcanic_rock_tiles_nor_gl_1k.jpg` | Poly Haven CC0 OpenGL normal PBR map, 1K JPG, 1,069,838 bytes; Tier 1 run `51904915015`. |
+| CC0 | `assets/textures/basalt/rocky_terrain_diff_1k.jpg` | Poly Haven CC0 wet-stone diffuse PBR map, 1K JPG, 905,179 bytes; Tier 1 run `51904981558`. |
+| CC0 | `assets/textures/basalt/volcanic_rock_tiles_rough_1k.jpg` | Poly Haven CC0 roughness PBR map, 1K JPG, 158,928 bytes; Tier 1 run `51905045118`. |
+| Self-authored | `assets/blockout/wave3_fort_kit.glb` | Blender 4.5.0 bake in run `51904512746`; valid glTF 2.0, 119,480 bytes, seven modules with LODs and convex proxies. |
+| Self-authored | `assets/blockout/wave3_stealth_props.glb` | Blender 4.5.0 bake in run `51904676995`; valid glTF 2.0, 13,392 bytes, Wagh Nakh/mashal sockets. |
