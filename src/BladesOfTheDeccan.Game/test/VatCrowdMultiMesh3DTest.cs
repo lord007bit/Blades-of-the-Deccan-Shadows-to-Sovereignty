@@ -2,6 +2,7 @@ namespace BladesOfTheDeccan.Game.Tests;
 
 using System;
 using System.Threading.Tasks;
+using BladesOfTheDeccan.Core.Crowd;
 using BladesOfTheDeccan.Game.Rendering;
 using Chickensoft.GoDotTest;
 using Godot;
@@ -93,6 +94,55 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
     }
 
     [Test]
+    public void VatPoolHonorsFixed220SlotCapacity()
+    {
+        var crowd = new VatCrowdMultiMesh3D { PoolSize = 220 };
+        TestScene.AddChild(crowd);
+        try
+        {
+            crowd.SetPhysicsProcess(false);
+            MultiMesh? multiMesh = crowd.Multimesh;
+            if (crowd.Capacity != 220 || multiMesh is null
+                || multiMesh.InstanceCount != 220 || crowd.BufferCapacity != 220 * 20)
+            {
+                throw new InvalidOperationException("VAT crowd did not retain its fixed 220-slot buffers.");
+            }
+        }
+        finally
+        {
+            crowd.Free();
+        }
+    }
+
+    [Test]
+    public void VatEngineReplacementDrainsWorkerAndCapturesNewState()
+    {
+        var crowd = new VatCrowdMultiMesh3D { SimulationEnabled = false };
+        TestScene.AddChild(crowd);
+        try
+        {
+            crowd.SetPhysicsProcess(false);
+            crowd.SetEngine(new ConcentricCrowdEngine());
+            crowd._PhysicsProcess(0.016);
+
+            crowd.SetEngine(new ConcentricCrowdEngine());
+
+            if (crowd.IsWorkerBusy || crowd.CrowdSnapshot.TickCount != 0
+                || crowd.CrowdSnapshot.TierACount != 20 || crowd.CrowdSnapshot.TierBCount != 120
+                || crowd.VisibleFighterCount != 140)
+            {
+                throw new InvalidOperationException("VAT engine replacement retained stale worker or crowd state.");
+            }
+
+            crowd.DrainWorker();
+        }
+        finally
+        {
+            crowd.Free();
+        }
+    }
+
+    [Test]
     public void VatPoolTeardownWaitsForWorkersAndLeavesNoOrphanNodes()
     {
         long before = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
@@ -100,6 +150,12 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
         TestScene.AddChild(crowd);
         crowd.SetPhysicsProcess(false);
         crowd._PhysicsProcess(0.016);
+        crowd.DrainWorker();
+        if (crowd.IsWorkerBusy)
+        {
+            throw new InvalidOperationException("VAT teardown left a worker task active.");
+        }
+
         crowd.Free();
         long after = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
         if (after != before)

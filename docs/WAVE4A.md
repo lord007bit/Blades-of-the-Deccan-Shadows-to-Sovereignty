@@ -26,4 +26,4 @@ The normal CI checker permits the pre-bake state and validates all outputs once 
 
 CI covers formatting, Release with `TreatWarningsAsErrors=true`, the pinned Meziantou analyzer, Core-only CS1591 documentation, xUnit squad/crowd tests including 120+ fighters and zero-allocation ticks, Godot Debug build/import, shader compilation, GoDotTest SceneTree/worker/orphan teardown, and documentation/asset validation.
 
-After full CI passes, leave the Wave 4A PR unmerged for review. Wave 4B remains: a playable 120+ fighter siege stress arena, interactive Mouse+KB/Gamepad squad controls and HUD, F3 live A/B/C stress toggles, and the authorized Wave 4 Windows Release ZIP. Do not run `.github/workflows/release-windows.yml` for Wave 4A.
+Wave 4A is merged. Wave 4B now covers the playable 120+ fighter siege stress arena, interactive Mouse+KB/Gamepad squad controls and HUD, and F3 live A/B/C stress toggles; see `docs/WAVE4B.md`. The Wave 4 Windows Release ZIP and `.github/workflows/release-windows.yml` remain prohibited for the Wave 4B task.

@@ -25,6 +25,10 @@ The courtyard supports deterministic 1v1 and 1v3 sparring with directional guard
 
 Wave 2's Windows artifact was extracted and launched successfully on the reviewer's Windows + GTX 1650 PC, and Wave 2 is signed off. Wave 3A adds engine-independent stealth/lighting/acoustics/traversal foundations, a reusable Godot lighting bridge, monsoon shaders, and lean fort/cave/stealth assets. Wave 3A full CI passed in run `51906632939`; isolated Terrain3D Linux/Windows smoke passed in run `51905305188`. The Wave 3A review PR remains unmerged, and no Wave 3 Windows Release ZIP has been produced. The Wave 3B playable fort and its Windows Release remain later stop-gate work.
 
+## Wave 4B siege stress arena
+
+Launch the playable arena with `godot --path src/BladesOfTheDeccan.Game -- --siege`. It reuses the Wave 4A siege/banner GLBs and VAT archetypes, provides fixed 120/180 fighter presets, four Mavla commands, a Pure C# squad/tier/order HUD, tier debug bounds, weapon/Streamlined Guard controls, and Release F3 telemetry. See `docs/WAVE4B.md` for bindings and architecture. Wave 4B is for CI/human review only: its PR stays unmerged and no Wave 4 Windows Release ZIP or Windows Release workflow is produced in this task.
+
 Local policy validation (Python 3.11+):
 
 ```sh

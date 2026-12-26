@@ -96,6 +96,22 @@ public sealed class CombatStateMachineTests
     }
 
     [Fact]
+    public void ReflectedPostureCanBreakTheAttackerAfterParry()
+    {
+        var machine = new CombatStateMachine(TestWeapon());
+        machine.ApplyPostureDamage(60.0f);
+        machine.ApplyPostureDamage(60.0f);
+
+        Assert.Equal(100.0f, machine.Posture);
+        Assert.Equal(CombatPhase.Hitstop, machine.Snapshot.Phase);
+        machine.Tick(0.08f);
+        Assert.Equal(CombatPhase.PostureBroken, machine.Snapshot.Phase);
+        machine.Tick(1.50f);
+        Assert.Equal(CombatPhase.Idle, machine.Snapshot.Phase);
+        Assert.Equal(0.0f, machine.Posture);
+    }
+
+    [Fact]
     public void TelegraphedGoldAndRedMovesHaveDistinctDefensiveRules()
     {
         var machine = new CombatStateMachine(TestWeapon());

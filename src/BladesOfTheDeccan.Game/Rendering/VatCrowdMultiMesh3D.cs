@@ -12,18 +12,20 @@ using NumericsVector4 = System.Numerics.Vector4;
 /// </summary>
 public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
 {
-    private const int PoolCapacity = 180;
+    private const int DefaultPoolCapacity = 180;
+    private const int MaxPoolCapacity = 256;
     private const int FloatsPerInstance = 20;
     private const int TransformFloats = 12;
     private const int TintOffset = TransformFloats;
     private const int CustomDataOffset = TransformFloats + 4;
 
-    private readonly CrowdFighter[] _workerFighters = new CrowdFighter[PoolCapacity];
-    private readonly int[] _renderIds = new int[PoolCapacity];
-    private readonly int[] _renderSlots = new int[PoolCapacity];
-    private readonly int[] _tierBIds = new int[PoolCapacity];
-    private readonly float[] _workerBuffer = new float[PoolCapacity * FloatsPerInstance];
-    private readonly float[] _renderBuffer = new float[PoolCapacity * FloatsPerInstance];
+    private int _poolCapacity = DefaultPoolCapacity;
+    private CrowdFighter[] _workerFighters = Array.Empty<CrowdFighter>();
+    private int[] _renderIds = Array.Empty<int>();
+    private int[] _renderSlots = Array.Empty<int>();
+    private int[] _tierBIds = Array.Empty<int>();
+    private float[] _workerBuffer = Array.Empty<float>();
+    private float[] _renderBuffer = Array.Empty<float>();
 
     private ConcentricCrowdEngine? _engine;
     private MultiMesh? _multiMesh;
@@ -51,8 +53,24 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     [Export]
     public Texture2D? VatTexture { get; set; }
 
+    /// <summary>Gets or sets the archetype filter; negative values include every archetype.</summary>
+    public int Archetype { get; set; } = -1;
+
+    /// <summary>Gets or sets the battlefield-tier bitmask; seven includes all three tiers.</summary>
+    public int TierMask { get; set; } = 7;
+
+    /// <summary>Gets or sets whether this instance ticks its owned or shared Core engine.</summary>
+    public bool SimulationEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets whether this instance disposes a caller-supplied source mesh.</summary>
+    public bool OwnSourceMesh { get; set; }
+
+    /// <summary>Gets or sets the fixed pool size before the node enters the scene tree.</summary>
+    [Export]
+    public int PoolSize { get; set; } = DefaultPoolCapacity;
+
     /// <summary>Gets the fixed pooled capacity; it never grows during combat.</summary>
-    public int Capacity => _renderIds.Length;
+    public int Capacity => _poolCapacity;
 
     /// <summary>Gets the fixed managed bulk-buffer capacity in floats.</summary>
     public int BufferCapacity => _renderBuffer.Length;
@@ -76,6 +94,21 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
         _focusPosition = new NumericsVector3(position.X, position.Y, position.Z);
     }
 
+    /// <summary>Replaces the shared Core engine without replacing any Godot nodes.</summary>
+    /// <param name="engine">New fixed-capacity crowd engine.</param>
+    public void SetEngine(ConcentricCrowdEngine engine)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        DrainWorker();
+        _engine = engine;
+        if (_multiMesh is not null && GodotObject.IsInstanceValid(_multiMesh))
+        {
+            CaptureState();
+            WriteAllInstances(_renderBuffer);
+            CommitBuffer();
+        }
+    }
+
     /// <summary>Assigns the VAT atlas on the main thread.</summary>
     /// <param name="texture">VAT atlas texture, or null to clear the parameter.</param>
     public void SetVatTexture(Texture2D? texture)
@@ -97,10 +130,17 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     /// <inheritdoc/>
     public override void _Ready()
     {
-        _engine = new ConcentricCrowdEngine();
+        if (PoolSize < 1 || PoolSize > MaxPoolCapacity)
+        {
+            throw new InvalidOperationException("VAT pool size must be between 1 and 256.");
+        }
+
+        _poolCapacity = PoolSize;
+        AllocateBuffers();
+        _engine ??= new ConcentricCrowdEngine();
         _workerCallable = Callable.From<int>(ProcessTierBInstance);
         _mesh = SourceMesh ?? new BoxMesh { Size = new Vector3(0.45f, 1.70f, 0.35f) };
-        _ownsMesh = SourceMesh is null;
+        _ownsMesh = SourceMesh is null || OwnSourceMesh;
         Shader? shader = VatShader ?? GD.Load<Shader>("res://shaders/vat_crowd.gdshader");
         _material = new ShaderMaterial { Shader = shader };
         _ownsMaterial = true;
@@ -116,7 +156,7 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
             UseColors = true,
             UseCustomData = true,
             Mesh = _mesh,
-            InstanceCount = PoolCapacity,
+            InstanceCount = _poolCapacity,
             VisibleInstanceCount = 0,
             CustomAabb = new Aabb(
                 new Vector3(-200.0f, -20.0f, -200.0f),
@@ -148,11 +188,7 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     public override void _ExitTree()
     {
         _disposed = true;
-        if (_taskId >= 0)
-        {
-            WorkerThreadPool.WaitForGroupTaskCompletion(_taskId);
-            _taskId = -1;
-        }
+        DrainWorker();
 
         if (GodotObject.IsInstanceValid(this))
         {
@@ -190,6 +226,22 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
             return;
         }
 
+        if (SimulationEnabled)
+        {
+            _engine.Tick((float)delta, _focusPosition);
+        }
+
+        RenderFrame();
+    }
+
+    /// <summary>Captures shared state and submits one fixed VAT buffer batch.</summary>
+    public void RenderFrame()
+    {
+        if (_disposed || _engine is null || !GodotObject.IsInstanceValid(_multiMesh))
+        {
+            return;
+        }
+
         if (_taskId >= 0)
         {
             if (!WorkerThreadPool.IsGroupTaskCompleted(_taskId))
@@ -202,7 +254,6 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
             CompleteWorkerBatch();
         }
 
-        _engine.Tick((float)delta, _focusPosition);
         CaptureState();
         if (_tierBCount > 0)
         {
@@ -224,6 +275,32 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
         CommitBuffer();
     }
 
+    /// <summary>Waits for the current render worker without allocating scene nodes.</summary>
+    public void DrainWorker()
+    {
+        if (_taskId < 0)
+        {
+            return;
+        }
+
+        WorkerThreadPool.WaitForGroupTaskCompletion(_taskId);
+        _taskId = -1;
+        if (!_disposed && _multiMesh is not null && GodotObject.IsInstanceValid(_multiMesh))
+        {
+            CompleteWorkerBatch();
+        }
+    }
+
+    private void AllocateBuffers()
+    {
+        _workerFighters = new CrowdFighter[_poolCapacity];
+        _renderIds = new int[_poolCapacity];
+        _renderSlots = new int[_poolCapacity];
+        _tierBIds = new int[_poolCapacity];
+        _workerBuffer = new float[_poolCapacity * FloatsPerInstance];
+        _renderBuffer = new float[_poolCapacity * FloatsPerInstance];
+    }
+
     private void CaptureState()
     {
         if (_engine is null)
@@ -233,17 +310,19 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
 
         _activeCount = 0;
         _tierBCount = 0;
-        for (int index = 0; index < PoolCapacity; index++)
+        Array.Clear(_renderSlots);
+        for (int index = 0; index < _renderSlots.Length; index++)
         {
             _renderSlots[index] = -1;
         }
 
         ReadOnlySpan<CrowdFighter> fighters = _engine.Fighters;
-        for (int index = 0; index < fighters.Length; index++)
+        int captureCount = Math.Min(fighters.Length, _poolCapacity);
+        for (int index = 0; index < captureCount; index++)
         {
             CrowdFighter fighter = fighters[index];
             _workerFighters[index] = fighter;
-            if (!fighter.IsActive)
+            if (!fighter.IsActive || !TierIncluded(fighter.Tier) || !ArchetypeIncluded(fighter.Id))
             {
                 continue;
             }
@@ -259,6 +338,11 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
 
         _visibleCount = _activeCount;
     }
+
+    private bool TierIncluded(BattlefieldTier tier) => (TierMask & (1 << (int)tier)) != 0;
+
+    private bool ArchetypeIncluded(int fighterId) =>
+        Archetype < 0 || (Archetype < 4 && fighterId % 4 == Archetype);
 
     private void CompleteWorkerBatch()
     {
@@ -306,7 +390,10 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
 
         int fighterId = _tierBIds[workerIndex];
         int renderIndex = _renderSlots[fighterId];
-        WriteInstance(_workerBuffer, renderIndex, _workerFighters[fighterId]);
+        if (renderIndex >= 0)
+        {
+            WriteInstance(_workerBuffer, renderIndex, _workerFighters[fighterId]);
+        }
     }
 
     private static void WriteInstance(float[] buffer, int renderIndex, CrowdFighter fighter)

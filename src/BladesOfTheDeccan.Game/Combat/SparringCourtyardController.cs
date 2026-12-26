@@ -10,7 +10,7 @@ using BladesOfTheDeccan.Game.UI;
 using Godot;
 
 /// <summary>Builds and runs the Wave 2B procedural sparring courtyard.</summary>
-public partial class SparringCourtyardController : Node
+public partial class SparringCourtyardController : Node3D
 {
     private const int MaxEnemyCount = 3;
     private const int WeaponCount = 4;
@@ -67,11 +67,23 @@ public partial class SparringCourtyardController : Node
     /// <summary>Gets the selected weapon index.</summary>
     public int WeaponIndex => _weaponIndex;
 
+    /// <summary>Gets the active data-driven weapon contract.</summary>
+    public WeaponContract CurrentWeapon => _weapon;
+
+    /// <summary>Gets the active directional attack contracts.</summary>
+    public ReadOnlySpan<AttackMoveContract> CurrentAttackMoves => _attackMoves;
+
+    /// <summary>Gets the active directional guard contracts.</summary>
+    public ReadOnlySpan<AttackMoveContract> CurrentBlockMoves => _blockMoves;
+
     /// <summary>Gets the player combat snapshot for HUD and lifecycle tests.</summary>
     public CombatSnapshot PlayerSnapshot => _combat?.Snapshot ?? default;
 
     /// <summary>Gets the number of currently owned group attack tokens.</summary>
     public int ActiveTokenCount => _tokens.HolderCount;
+
+    /// <summary>Gets the shared attack-token coordinator used by player and enemy combat.</summary>
+    public AttackTokenCoordinator AttackTokens => _tokens;
 
     /// <summary>Returns one enemy body for scene adapters and lifecycle tests.</summary>
     /// <param name="index">Zero-based enemy index.</param>
@@ -869,7 +881,8 @@ public partial class SparringCourtyardController : Node
         _telegraphLabel.AddThemeColorOverride("font_color", Colors.White);
     }
 
-    private void ToggleStreamlinedGuard()
+    /// <summary>Toggles the existing Streamlined Guard accessibility mode.</summary>
+    public void ToggleStreamlinedGuard()
     {
         if (_combat is not null)
         {

@@ -11,6 +11,7 @@ public static class CombatInputBindings
     {
         var bindings = new List<InputBinding>(CreateCombatDefaults());
         bindings.AddRange(CreateWave3Defaults());
+        bindings.AddRange(CreateWave4Defaults());
         return bindings.ToArray();
     }
 
@@ -92,6 +93,31 @@ public static class CombatInputBindings
             InputBinding.Button(CombatInputAction.ToggleMonsoon, 23),
             InputBinding.Key(CombatInputAction.ControlsReference, 89),
             InputBinding.Button(CombatInputAction.ControlsReference, 24),
+        };
+    }
+
+    private static InputBinding[] CreateWave4Defaults()
+    {
+        return new[]
+        {
+            InputBinding.Key(CombatInputAction.SquadHoldChokepoint, 50),
+            InputBinding.Mouse(CombatInputAction.SquadHoldChokepoint, 4),
+            InputBinding.Button(CombatInputAction.SquadHoldChokepoint, 25),
+            InputBinding.Key(CombatInputAction.SquadFlankAmbush, 52),
+            InputBinding.Mouse(CombatInputAction.SquadFlankAmbush, 5),
+            InputBinding.Button(CombatInputAction.SquadFlankAmbush, 26),
+            InputBinding.Key(CombatInputAction.SquadVolley, 53),
+            InputBinding.Mouse(CombatInputAction.SquadVolley, 6),
+            InputBinding.Button(CombatInputAction.SquadVolley, 27),
+            InputBinding.Key(CombatInputAction.SquadShadowStealth, 54),
+            InputBinding.Mouse(CombatInputAction.SquadShadowStealth, 7),
+            InputBinding.Button(CombatInputAction.SquadShadowStealth, 28),
+            InputBinding.Key(CombatInputAction.ResetSiege, 55),
+            InputBinding.Button(CombatInputAction.ResetSiege, 29),
+            InputBinding.Key(CombatInputAction.ToggleFighterPreset, 56),
+            InputBinding.Button(CombatInputAction.ToggleFighterPreset, 30),
+            InputBinding.Key(CombatInputAction.ToggleTierDebug, 57),
+            InputBinding.Button(CombatInputAction.ToggleTierDebug, 31),
         };
     }
 }

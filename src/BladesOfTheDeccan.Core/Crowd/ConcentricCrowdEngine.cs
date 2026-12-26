@@ -15,13 +15,19 @@ public sealed class ConcentricCrowdEngine
     /// <summary>Minimum supported deterministic Tier B fighter count.</summary>
     public const int TierBMinimum = 100;
 
+    /// <summary>Seconds between distant Tier C battalion updates (2 Hz).</summary>
+    public const float TierCUpdateIntervalSeconds = 0.5f;
+
     private const int LaneCount = 8;
     private const float PromoteDistance = 24.0f;
     private const float DemoteDistance = 34.0f;
+    private const float SiegePromoteDistance = 18.0f;
+    private const float SiegeDemoteDistance = 22.0f;
     private const float PromoteHoldSeconds = 0.75f;
     private const float DemoteHoldSeconds = 1.25f;
     private const float ReserveDistance = 55.0f;
     private const float DespawnDistance = 140.0f;
+    private const float SiegeDespawnDistance = 150.0f;
     private const float LaneBlendSeconds = 1.5f;
     private const float ArrowFlightSeconds = 0.8f;
     private const int MaxArrows = 64;
@@ -37,6 +43,12 @@ public sealed class ConcentricCrowdEngine
     private readonly int _tierACapacity;
     private readonly int _tierBCapacity;
     private readonly int _tierCCapacity;
+    private readonly int _initialTierACount;
+    private readonly int _initialTierBCount;
+    private readonly bool _useSiegeBands;
+    private readonly float _promoteDistance;
+    private readonly float _demoteDistance;
+    private readonly float _despawnDistance;
     private int _tierACount;
     private int _tierACountAtTickStart;
     private int _tierBCount;
@@ -46,6 +58,7 @@ public sealed class ConcentricCrowdEngine
     private int _demotionCount;
     private int _bannerCount;
     private float _visualTime;
+    private float _tierCUpdateAccumulator;
     private ulong _tickCount;
 
     /// <summary>Creates a crowd with all buffers allocated up front.</summary>
@@ -57,6 +70,12 @@ public sealed class ConcentricCrowdEngine
         _tierACapacity = config.TierACapacity;
         _tierBCapacity = config.TierBCapacity;
         _tierCCapacity = config.TierCCapacity;
+        _initialTierACount = config.InitialTierACount;
+        _initialTierBCount = config.InitialTierBCount;
+        _useSiegeBands = config.UseSiegeBands;
+        _promoteDistance = _useSiegeBands ? SiegePromoteDistance : PromoteDistance;
+        _demoteDistance = _useSiegeBands ? SiegeDemoteDistance : DemoteDistance;
+        _despawnDistance = _useSiegeBands ? SiegeDespawnDistance : DespawnDistance;
         int capacity = checked(config.TierACapacity + config.TierBCapacity + config.TierCCapacity);
         _fighters = new CrowdFighter[capacity];
         _promotionTime = new float[capacity];
@@ -65,6 +84,7 @@ public sealed class ConcentricCrowdEngine
         _laneTime = new float[capacity];
         _banners = new CrowdBannerVisual[Math.Min(MaxBanners, capacity)];
         _arrows = new CrowdArrowVisual[MaxArrows];
+        _tierCUpdateAccumulator = TierCUpdateIntervalSeconds;
 
         int initialActiveCount = config.InitialTierACount + config.InitialTierBCount;
         for (int index = 0; index < capacity; index++)
@@ -72,7 +92,7 @@ public sealed class ConcentricCrowdEngine
             _fighters[index] = new CrowdFighter(
                 index,
                 BattlefieldTier.TierC,
-                InitialPosition(index, initialActiveCount),
+                InitialPosition(index, initialActiveCount, config.InitialTierACount),
                 Vector3.Zero,
                 HeadingFor(index),
                 index % LaneCount,
@@ -111,6 +131,95 @@ public sealed class ConcentricCrowdEngine
         _demotionCount,
         _tickCount
     );
+
+    /// <summary>Restores the configured initial pool without allocating or replacing storage.</summary>
+    public void Reset()
+    {
+        int initialActiveCount = _initialTierACount + _initialTierBCount;
+        for (int index = 0; index < _fighters.Length; index++)
+        {
+            _fighters[index] = new CrowdFighter(
+                index,
+                BattlefieldTier.TierC,
+                InitialPosition(index, initialActiveCount, _initialTierACount),
+                Vector3.Zero,
+                HeadingFor(index),
+                index % LaneCount,
+                CrowdClipPhase.Reserve,
+                0,
+                index % 3 == 0 ? Saffron() : Vector4.One,
+                false
+            );
+        }
+
+        Array.Clear(_promotionTime);
+        Array.Clear(_demotionTime);
+        Array.Clear(_clipTime);
+        Array.Clear(_laneTime);
+        Array.Clear(_banners);
+        Array.Clear(_arrows);
+        _tierACount = 0;
+        _tierBCount = 0;
+        _tierCCount = 0;
+        _reserveCount = _fighters.Length;
+        _promotionCount = 0;
+        _demotionCount = 0;
+        _bannerCount = 0;
+        _visualTime = 0.0f;
+        _tierCUpdateAccumulator = TierCUpdateIntervalSeconds;
+        _tickCount = 0;
+        for (int index = 0; index < _initialTierACount; index++)
+        {
+            ActivateInitial(index, BattlefieldTier.TierA);
+        }
+
+        for (int index = _initialTierACount; index < initialActiveCount; index++)
+        {
+            ActivateInitial(index, BattlefieldTier.TierB);
+        }
+
+        Recount();
+        RebuildVisuals();
+    }
+
+    /// <summary>Activates one inactive pooled slot in a requested tier.</summary>
+    /// <param name="fighterId">Stable pooled fighter identifier.</param>
+    /// <param name="tier">Requested active battlefield tier.</param>
+    /// <param name="position">Initial world-space position in metres.</param>
+    /// <returns>True when an existing reserve slot was activated.</returns>
+    public bool Activate(int fighterId, BattlefieldTier tier, Vector3 position)
+    {
+        ValidateId(fighterId);
+        ValidateVector(position, nameof(position));
+        if (!Enum.IsDefined(tier))
+        {
+            throw new ArgumentOutOfRangeException(nameof(tier));
+        }
+
+        CrowdFighter fighter = _fighters[fighterId];
+        if (fighter.IsActive || TierCount(tier) >= TierCapacity(tier))
+        {
+            return false;
+        }
+
+        _fighters[fighterId] = fighter with
+        {
+            Tier = tier,
+            Position = position,
+            Velocity = Vector3.Zero,
+            Heading = HeadingFor(fighterId),
+            ClipPhase = tier == BattlefieldTier.TierA ? CrowdClipPhase.Combat : CrowdClipPhase.Idle,
+            ClipFrame = 0,
+            IsActive = true,
+        };
+        _promotionTime[fighterId] = 0.0f;
+        _demotionTime[fighterId] = 0.0f;
+        _clipTime[fighterId] = 0.0f;
+        _laneTime[fighterId] = 0.0f;
+        Recount();
+        RebuildVisuals();
+        return true;
+    }
 
     /// <summary>Gets reusable fighter storage in stable pooled-index order.</summary>
     public ReadOnlySpan<CrowdFighter> Fighters => _fighters;
@@ -206,9 +315,14 @@ public sealed class ConcentricCrowdEngine
         _promotionCount = 0;
         _demotionCount = 0;
         _tierACountAtTickStart = _tierACount;
+        bool updateTierC = AdvanceTierCClock(deltaSeconds);
         for (int index = 0; index < _fighters.Length; index++)
         {
-            TickFighter(index, deltaSeconds);
+            CrowdFighter fighter = _fighters[index];
+            if (updateTierC || !fighter.IsActive || fighter.Tier != BattlefieldTier.TierC)
+            {
+                TickFighter(index, deltaSeconds);
+            }
         }
 
         UpdateArrows(deltaSeconds);
@@ -219,6 +333,18 @@ public sealed class ConcentricCrowdEngine
             _visualTime = 0.0f;
             RebuildVisuals();
         }
+    }
+
+    private bool AdvanceTierCClock(float deltaSeconds)
+    {
+        _tierCUpdateAccumulator += deltaSeconds;
+        if (_tierCUpdateAccumulator < TierCUpdateIntervalSeconds)
+        {
+            return false;
+        }
+
+        _tierCUpdateAccumulator = 0.0f;
+        return true;
     }
 
     private void TickFighter(int index, float deltaSeconds)
@@ -239,7 +365,7 @@ public sealed class ConcentricCrowdEngine
                 TickTierB(index, ref fighter, deltaSeconds, distance);
                 break;
             case BattlefieldTier.TierC:
-                TickTierC(ref fighter, deltaSeconds, distance);
+                TickTierC(index, ref fighter, deltaSeconds, distance);
                 break;
             default:
                 throw new InvalidOperationException("Unknown battlefield tier.");
@@ -252,7 +378,7 @@ public sealed class ConcentricCrowdEngine
     {
         UpdateTierA(ref fighter, deltaSeconds);
         float distance = Vector3.Distance(fighter.Position, FocusPosition);
-        if (distance < DemoteDistance)
+        if (distance < _demoteDistance)
         {
             _demotionTime[index] = 0.0f;
             return;
@@ -286,7 +412,24 @@ public sealed class ConcentricCrowdEngine
     {
         UpdateTierB(ref fighter, deltaSeconds, index, distance);
         distance = Vector3.Distance(fighter.Position, FocusPosition);
-        if (distance > PromoteDistance || _tierACountAtTickStart >= _tierACapacity
+        if (_useSiegeBands && distance > ReserveDistance)
+        {
+            _promotionTime[index] = 0.0f;
+            _demotionTime[index] += deltaSeconds;
+            if (_demotionTime[index] >= DemoteHoldSeconds && _tierCCount < _tierCCapacity)
+            {
+                ChangeTier(ref fighter, BattlefieldTier.TierC);
+            }
+            else if (_tierCCount >= _tierCCapacity)
+            {
+                _demotionTime[index] = 0.0f;
+            }
+
+            return;
+        }
+
+        _demotionTime[index] = 0.0f;
+        if (distance > _promoteDistance || _tierACountAtTickStart >= _tierACapacity
             || _tierACount >= _tierACapacity)
         {
             _promotionTime[index] = 0.0f;
@@ -301,17 +444,40 @@ public sealed class ConcentricCrowdEngine
         }
     }
 
-    private void TickTierC(ref CrowdFighter fighter, float deltaSeconds, float distance)
+    private void TickTierC(int index, ref CrowdFighter fighter, float deltaSeconds, float distance)
     {
         UpdateTierC(ref fighter, deltaSeconds, distance);
         distance = Vector3.Distance(fighter.Position, FocusPosition);
-        if (distance > DespawnDistance)
+        if (distance > _despawnDistance)
         {
             SetActive(ref fighter, false);
+            return;
         }
-        else if (distance < ReserveDistance && _tierBCount < _tierBCapacity)
+
+        if (!_useSiegeBands)
+        {
+            if (distance < ReserveDistance && _tierBCount < _tierBCapacity)
+            {
+                ChangeTier(ref fighter, BattlefieldTier.TierB);
+            }
+
+            return;
+        }
+
+        if (distance >= ReserveDistance)
+        {
+            _promotionTime[index] = 0.0f;
+            return;
+        }
+
+        _promotionTime[index] += deltaSeconds;
+        if (_promotionTime[index] >= PromoteHoldSeconds && _tierBCount < _tierBCapacity)
         {
             ChangeTier(ref fighter, BattlefieldTier.TierB);
+        }
+        else if (_tierBCount >= _tierBCapacity)
+        {
+            _promotionTime[index] = 0.0f;
         }
     }
 
@@ -575,6 +741,22 @@ public sealed class ConcentricCrowdEngine
         }
     }
 
+    private int TierCount(BattlefieldTier tier) => tier switch
+    {
+        BattlefieldTier.TierA => _tierACount,
+        BattlefieldTier.TierB => _tierBCount,
+        BattlefieldTier.TierC => _tierCCount,
+        _ => throw new ArgumentOutOfRangeException(nameof(tier)),
+    };
+
+    private int TierCapacity(BattlefieldTier tier) => tier switch
+    {
+        BattlefieldTier.TierA => _tierACapacity,
+        BattlefieldTier.TierB => _tierBCapacity,
+        BattlefieldTier.TierC => _tierCCapacity,
+        _ => throw new ArgumentOutOfRangeException(nameof(tier)),
+    };
+
     private void Recount()
     {
         _tierACount = 0;
@@ -637,14 +819,26 @@ public sealed class ConcentricCrowdEngine
         }
     }
 
-    private static Vector3 InitialPosition(int index, int initialActiveCount)
+    private static Vector3 InitialPosition(int index, int initialActiveCount, int initialTierACount)
     {
         int lane = index % LaneCount;
         int rank = index / LaneCount;
         float angle = lane * (MathF.PI * 2.0f / LaneCount);
-        float radius = index < initialActiveCount
-            ? index < 20 ? 5.0f + (rank * 1.5f) : 12.0f + ((rank % 12) * 3.0f)
-            : 65.0f + ((rank % 8) * 5.0f);
+        float radius;
+        if (index >= initialActiveCount)
+        {
+            radius = 65.0f + ((rank % 8) * 5.0f);
+        }
+        else if (index < initialTierACount)
+        {
+            radius = 5.0f + (rank * 1.5f);
+        }
+        else
+        {
+            int tierBRank = (index - initialTierACount) / LaneCount;
+            radius = 20.0f + ((tierBRank % 12) * 2.5f);
+        }
+
         return new Vector3(MathF.Cos(angle) * radius, 0.0f, MathF.Sin(angle) * radius);
     }
 

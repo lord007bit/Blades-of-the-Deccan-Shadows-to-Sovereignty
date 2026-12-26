@@ -12,7 +12,12 @@ public partial class ProceduralHumanoidRig : Node3D
     private MeshInstance3D? _weaponMesh;
     private AnimationPlayer? _animationPlayer;
     private AnimationTree? _animationTree;
+    private AnimationNodeStateMachinePlayback? _playback;
     private Node3D? _trail;
+    private StringName _idleState = "idle";
+    private StringName _slashState = "slash";
+    private StringName _emittingProperty = "emitting";
+    private bool _playbackCaptured;
     private bool _attackVisualActive;
     private bool _trailEmitting;
 
@@ -37,6 +42,16 @@ public partial class ProceduralHumanoidRig : Node3D
         BuildSkeleton();
         BuildAnimation();
         BuildTrail();
+        CapturePlayback();
+    }
+
+    public override void _ExitTree()
+    {
+        _idleState.Dispose();
+        _slashState.Dispose();
+        _emittingProperty.Dispose();
+        _playback = null;
+        base._ExitTree();
     }
 
     public override void _Process(double delta)
@@ -56,18 +71,14 @@ public partial class ProceduralHumanoidRig : Node3D
         if (attacking != _attackVisualActive)
         {
             _attackVisualActive = attacking;
-            Travel(attacking ? "slash" : "idle");
+            Travel(attacking ? _slashState : _idleState);
         }
 
         bool emitting = hasMove && (snapshot.Phase is CombatPhase.Windup or CombatPhase.Active);
         if (emitting != _trailEmitting)
         {
             _trailEmitting = emitting;
-            _trail?.Set("emitting", emitting);
-            if (!emitting)
-            {
-                _trail?.Call("clear");
-            }
+            _trail?.Set(_emittingProperty, emitting);
         }
     }
 
@@ -78,7 +89,7 @@ public partial class ProceduralHumanoidRig : Node3D
         _trailEmitting = false;
         _trail?.Set("emitting", false);
         _trail?.Call("clear");
-        Travel("idle");
+        Travel(_idleState);
     }
 
     private void BuildVisual()
@@ -247,14 +258,30 @@ public partial class ProceduralHumanoidRig : Node3D
         _trail.Set("color", new Color(0.80f, 0.90f, 1.0f, 0.85f));
     }
 
-    private void Travel(string state)
+    private void CapturePlayback()
     {
         if (_animationTree is null)
         {
             return;
         }
 
-        GodotObject? playback = _animationTree.Get("parameters/playback").AsGodotObject();
-        playback?.Call("travel", state);
+        _playback = _animationTree.Get("parameters/playback").AsGodotObject()
+            as AnimationNodeStateMachinePlayback;
+        _playbackCaptured = _playback is not null;
+    }
+
+    private void Travel(StringName state)
+    {
+        if (_animationTree is null)
+        {
+            return;
+        }
+
+        if (!_playbackCaptured)
+        {
+            CapturePlayback();
+        }
+
+        _playback?.Travel(state);
     }
 }
