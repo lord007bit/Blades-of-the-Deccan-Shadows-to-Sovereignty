@@ -18,3 +18,4 @@ Human-approved Mixamo and commercial runtime exports are permitted by the Wave 1
 | assets/blockout/wave3_fort_kit.glb | Headless Blender 4.5.0 recipe: tools/blender_wave3.py | Self-authored | autonomous Tier 2 procedural bake | Lean runtime output; raw authoring inputs remain gitignored |
 | assets/sky/qwantani_night_puresky_1k.hdr | https://polyhaven.com/a/qwantani_night_puresky | CC0 | autonomous Tier 1 CC0 fetch | qwantani_night_puresky hdri 1k hdr |
 | assets/blockout/wave3_stealth_props.glb | Headless Blender 4.5.0 recipe: tools/blender_wave3.py | Self-authored | autonomous Tier 2 procedural bake | Lean runtime output; raw authoring inputs remain gitignored |
+| assets/sky/satara_night_1k.hdr | https://polyhaven.com/a/satara_night | CC0 | autonomous Tier 1 CC0 fetch | satara_night hdri 1k hdr |
