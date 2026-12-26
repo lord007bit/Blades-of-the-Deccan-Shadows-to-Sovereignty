@@ -143,7 +143,7 @@ public sealed class CinematicTimeline
             || !IsUnitInterval(shot.DepthOfFieldStart) || !IsUnitInterval(shot.DepthOfFieldEnd)
             || !IsUnitInterval(shot.LetterboxStart) || !IsUnitInterval(shot.LetterboxEnd))
         {
-            throw new ArgumentException("A cinematic shot is invalid or overlaps another shot.");
+            throw new ArgumentException("A cinematic shot is invalid or overlaps another shot.", nameof(shot));
         }
     }
 

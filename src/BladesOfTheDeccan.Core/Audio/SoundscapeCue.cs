@@ -5,6 +5,7 @@ namespace BladesOfTheDeccan.Core.Audio;
 /// <param name="State">State at trigger time.</param>
 /// <param name="TimeSeconds">Simulation time.</param>
 /// <param name="Intensity">Current soundscape intensity.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct SoundscapeCue(
     SoundscapeInstrument Instrument,
     SoundscapeState State,

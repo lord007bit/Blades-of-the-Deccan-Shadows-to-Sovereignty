@@ -41,65 +41,7 @@ public static class CampaignSaveSerializer
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(json))
-            {
-                throw new JsonException("The save file is empty.");
-            }
-
-            using JsonDocument document = JsonDocument.Parse(json);
-            JsonElement root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object)
-            {
-                throw new JsonException("The save root must be an object.");
-            }
-
-            SaveVersion sourceVersion = ReadVersion(root);
-            if (!root.TryGetProperty("payload", out JsonElement payloadElement))
-            {
-                throw new JsonException("The save payload is missing.");
-            }
-
-            string payloadJson = payloadElement.GetRawText();
-            List<ISaveMigrator> hooks = migrators is null
-                ? new List<ISaveMigrator>()
-                : new List<ISaveMigrator>(migrators);
-            SaveVersion version = sourceVersion;
-            int migrationCount = 0;
-            while (version != CurrentVersion)
-            {
-                ISaveMigrator? hook = null;
-                foreach (ISaveMigrator candidate in hooks)
-                {
-                    if (candidate is not null && candidate.SourceVersion == version)
-                    {
-                        hook = candidate;
-                        break;
-                    }
-                }
-
-                if (hook is null)
-                {
-                    throw new JsonException($"No migration hook for schema {FormatVersion(version)}.");
-                }
-
-                payloadJson = hook.Migrate(payloadJson)
-                    ?? throw new JsonException("A migration hook returned null.");
-                version = hook.TargetVersion;
-                migrationCount++;
-                if (migrationCount > 32)
-                {
-                    throw new JsonException("The save migration chain is too long or cyclic.");
-                }
-            }
-
-            CampaignSaveData? data = JsonSerializer.Deserialize<CampaignSaveData>(payloadJson, JsonOptions)
-                ?? throw new JsonException("The save payload is null.");
-            data.Normalize();
-            return new CampaignSaveLoadResult(
-                data,
-                migrationCount == 0 ? SaveLoadStatus.Loaded : SaveLoadStatus.Migrated,
-                null
-            );
+            return LoadDocument(json, migrators);
         }
         catch (Exception exception) when (exception is JsonException
             or FormatException
@@ -133,6 +75,86 @@ public static class CampaignSaveSerializer
         }
 
         return result.Data;
+    }
+
+    private static CampaignSaveLoadResult LoadDocument(
+        string? json,
+        IEnumerable<ISaveMigrator>? migrators
+    )
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            throw new JsonException("The save file is empty.");
+        }
+
+        using JsonDocument document = JsonDocument.Parse(json);
+        JsonElement root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            throw new JsonException("The save root must be an object.");
+        }
+
+        SaveVersion sourceVersion = ReadVersion(root);
+        if (!root.TryGetProperty("payload", out JsonElement payloadElement))
+        {
+            throw new JsonException("The save payload is missing.");
+        }
+
+        List<ISaveMigrator> hooks = migrators is null
+            ? new List<ISaveMigrator>()
+            : new List<ISaveMigrator>(migrators);
+        string payloadJson = MigratePayload(payloadElement.GetRawText(), sourceVersion, hooks, out int migrationCount);
+        CampaignSaveData? data = JsonSerializer.Deserialize<CampaignSaveData>(payloadJson, JsonOptions)
+            ?? throw new JsonException("The save payload is null.");
+        data.Normalize();
+        return new CampaignSaveLoadResult(
+            data,
+            migrationCount == 0 ? SaveLoadStatus.Loaded : SaveLoadStatus.Migrated,
+            null
+        );
+    }
+
+    private static string MigratePayload(
+        string payloadJson,
+        SaveVersion sourceVersion,
+        List<ISaveMigrator> hooks,
+        out int migrationCount
+    )
+    {
+        SaveVersion version = sourceVersion;
+        migrationCount = 0;
+        while (version != CurrentVersion)
+        {
+            ISaveMigrator? hook = FindHook(hooks, version);
+            if (hook is null)
+            {
+                throw new JsonException($"No migration hook for schema {FormatVersion(version)}.");
+            }
+
+            payloadJson = hook.Migrate(payloadJson)
+                ?? throw new JsonException("A migration hook returned null.");
+            version = hook.TargetVersion;
+            migrationCount++;
+            if (migrationCount > 32)
+            {
+                throw new JsonException("The save migration chain is too long or cyclic.");
+            }
+        }
+
+        return payloadJson;
+    }
+
+    private static ISaveMigrator? FindHook(List<ISaveMigrator> hooks, SaveVersion version)
+    {
+        foreach (ISaveMigrator candidate in hooks)
+        {
+            if (candidate is not null && candidate.SourceVersion == version)
+            {
+                return candidate;
+            }
+        }
+
+        return null;
     }
 
     private static JsonSerializerOptions CreateOptions()

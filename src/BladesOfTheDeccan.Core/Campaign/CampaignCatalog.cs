@@ -17,7 +17,7 @@ public sealed class CampaignCatalog
         ArgumentNullException.ThrowIfNull(eras);
         if (chapters.Length == 0 || eras.Length == 0)
         {
-            throw new ArgumentException("A campaign needs chapters and eras.");
+            throw new ArgumentException("A campaign needs chapters and eras.", nameof(chapters));
         }
 
         _chapters = (ChapterDefinition[])chapters.Clone();
