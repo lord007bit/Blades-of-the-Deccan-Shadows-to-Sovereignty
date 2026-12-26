@@ -23,7 +23,7 @@ The courtyard supports deterministic 1v1 and 1v3 sparring with directional guard
 - **Gamepad:** left stick moves, right stick looks, X/Y/LB/RB attack, D-pad guards, B parries, left-stick click toggles lock-on, right-stick click cycles targets, Back toggles guard, A selects 1v1, Guide selects 1v3, Start resets, and RT cycles weapons.
 - **Telemetry:** F3 shows frame/render statistics, managed heap, GC collections, and GC bytes allocated per update.
 
-Wave 2's Windows artifact was extracted and launched successfully on the reviewer's Windows + GTX 1650 PC, and Wave 2 is signed off. Wave 3A adds engine-independent stealth/lighting/acoustics/traversal foundations, a reusable Godot lighting bridge, monsoon shaders, and lean fort/cave/stealth assets. Wave 3A CI is under review; no Wave 3 Windows Release ZIP has been produced. The Wave 3B playable fort and its Windows Release remain later stop-gate work.
+Wave 2's Windows artifact was extracted and launched successfully on the reviewer's Windows + GTX 1650 PC, and Wave 2 is signed off. Wave 3A adds engine-independent stealth/lighting/acoustics/traversal foundations, a reusable Godot lighting bridge, monsoon shaders, and lean fort/cave/stealth assets. Wave 3A full CI passed in run `51906632939`; isolated Terrain3D Linux/Windows smoke passed in run `51905305188`. The Wave 3A review PR remains unmerged, and no Wave 3 Windows Release ZIP has been produced. The Wave 3B playable fort and its Windows Release remain later stop-gate work.
 
 Local policy validation (Python 3.11+):
 

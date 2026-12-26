@@ -1,7 +1,7 @@
 # ADR-0006: Terrain3D 1.1 Godot 4.8 Compatibility Smoke
 
-- **Status:** Proposed — Wave 3A CI verification pending
-- **Date:** 2026-12-26
+- **Status:** Accepted & Verified — isolated smoke run `51905305188`; Wave 3A full CI run `51906632939`
+- **Date:** 2026-12-25
 - **Upstream:** [Terrain3D v1.1.0-stable](https://github.com/TokisanGames/Terrain3D/releases/tag/v1.1.0-stable)
 
 ## Context
@@ -18,6 +18,12 @@ The upstream 1.1.0 release explicitly supports Godot 4.5–4.8+ on Windows and L
 4. Keep Terrain3D disabled in the shipping Wave 3A scene until the playable fort integration in Wave 3B. The current blockout modules remain ordinary Godot meshes with convex collision proxies.
 5. If either smoke fails, record the exact engine/log finding here and use Godot `MeshInstance3D` plus explicit heightmap/convex collision resources as the clean fallback before proceeding. Do not hide the failure by removing the check.
 
+## Verification
+
+- Run `51905305188` passed both matrix jobs on Godot 4.8-stable/.NET 10. Linux verified the debug/release native libraries, editor import, and native scene. Windows verified the x64 smoke executable/PCK, GDExtension, Windows release DLL, zero loose `.gd` files, and headless launch.
+- Run `51906632939` passed the complete Wave 3A CI gate: formatting, zero-warning Release build, xUnit, Godot Debug build/import, monsoon shader compilation, SceneTree/orphan tests, and asset/documentation policy.
+- This Windows smoke export is isolated to Terrain3D compatibility. It is not the game's Windows Release workflow and did not create `BladesOfTheDeccan-Wave3-win64.zip`.
+
 ## Consequences
 
-The compatibility result is evidence for a later terrain integration, not a performance or visual sign-off. Wave 3B still needs the playable multi-route fort scene, interactive traversal, guard AI, mashal extinguishing, Wagh Nakh interactions, and the reserved Wave 3 Windows Release artifact.
+The compatibility result is evidence for a later terrain integration, not a performance or visual sign-off. Terrain3D remains disabled in the shipping Wave 3A scene. Wave 3B still needs the playable multi-route fort scene, interactive traversal, guard AI, mashal extinguishing, Wagh Nakh interactions, and the reserved Wave 3 Windows Release artifact.
