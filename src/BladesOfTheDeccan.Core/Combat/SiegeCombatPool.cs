@@ -364,6 +364,9 @@ public sealed class SiegeCombatPool
             case DuelistAction.ReleaseBlock:
                 _combat[index].SetBlock(CombatDirection.None, false);
                 break;
+            case DuelistAction.Parry:
+                _combat[index].TryParry();
+                break;
             case DuelistAction.Move:
                 Vector3 direction = new(command.MoveX, 0.0f, command.MoveY);
                 if (direction.LengthSquared() > 0.0001f)
@@ -403,7 +406,15 @@ public sealed class SiegeCombatPool
         );
         if (hit.Outcome == CombatOutcome.Hit)
         {
-            _combat[target].ResolveIncomingAttack(_currentMoves[index], hit.Damage, hit.PostureDamage);
+            CombatResolution resolution = _combat[target].ResolveIncomingAttack(
+                _currentMoves[index],
+                hit.Damage,
+                hit.PostureDamage
+            );
+            if (resolution.Outcome == CombatOutcome.Parried)
+            {
+                _combat[index].ApplyPostureDamage(resolution.AttackerPostureDamage);
+            }
         }
     }
 

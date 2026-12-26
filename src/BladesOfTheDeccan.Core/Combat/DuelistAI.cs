@@ -16,6 +16,7 @@ public sealed class DuelistAI
     private readonly float _attackCooldownSeconds;
     private float _cooldown;
     private float _blockRemaining;
+    private float _parryCooldown;
     private int _attackCursor = -1;
     private int _guardCursor = -1;
     private int _blockIndex;
@@ -72,6 +73,7 @@ public sealed class DuelistAI
         ValidateInput(input);
         _cooldown = MathF.Max(0.0f, _cooldown - input.DeltaSeconds);
         _blockRemaining = MathF.Max(0.0f, _blockRemaining - input.DeltaSeconds);
+        _parryCooldown = MathF.Max(0.0f, _parryCooldown - input.DeltaSeconds);
         if (_hasToken && ReleasesToken(input.Self.Phase))
         {
             ReleaseToken();
@@ -132,6 +134,7 @@ public sealed class DuelistAI
         ReleaseToken();
         _cooldown = 0.0f;
         _blockRemaining = 0.0f;
+        _parryCooldown = 0.0f;
         _attackCursor = -1;
         _guardCursor = -1;
         _blockIndex = 0;
@@ -143,6 +146,19 @@ public sealed class DuelistAI
         if (input.Target.Phase != CombatPhase.Windup && input.Target.Phase != CombatPhase.Active)
         {
             return false;
+        }
+
+        if (input.Self.StreamlinedGuard)
+        {
+            if (input.Target.Phase != CombatPhase.Windup || _parryCooldown > 0.0f
+                || input.Target.PhaseRemainingSeconds > _reactionSeconds)
+            {
+                return true;
+            }
+
+            _parryCooldown = _reactionSeconds + 0.12f;
+            command = ParryCommand();
+            return true;
         }
 
         int index = FindBlock(input.Target.Direction);
@@ -253,6 +269,14 @@ public sealed class DuelistAI
 
     private static DuelistCommand ReleaseBlock() => new(
         DuelistAction.ReleaseBlock,
+        -1,
+        CombatDirection.None,
+        0.0f,
+        0.0f
+    );
+
+    private static DuelistCommand ParryCommand() => new(
+        DuelistAction.Parry,
         -1,
         CombatDirection.None,
         0.0f,

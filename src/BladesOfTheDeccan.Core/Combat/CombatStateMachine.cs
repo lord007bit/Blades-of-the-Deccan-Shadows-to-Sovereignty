@@ -444,6 +444,38 @@ public sealed class CombatStateMachine
     /// <returns>Immutable telegraph data.</returns>
     public static CombatTelegraph GetTelegraph(AttackMoveContract move) => CombatTelegraph.FromMove(move);
 
+    /// <summary>Applies posture pressure reflected by a successful parry.</summary>
+    /// <param name="postureDamage">Non-negative posture pressure to apply to this combatant.</param>
+    public void ApplyPostureDamage(float postureDamage)
+    {
+        ValidateNonNegative(postureDamage, nameof(postureDamage));
+        if (postureDamage <= 0.0f || _phase == CombatPhase.Defeated
+            || _phase == CombatPhase.PostureBroken)
+        {
+            return;
+        }
+
+        _posture = MathF.Min(_tuning.MaxPosture, _posture + postureDamage);
+        if (_posture < _tuning.MaxPosture)
+        {
+            return;
+        }
+
+        bool wasHitstop = _phase == CombatPhase.Hitstop;
+        float hitstopRemaining = _hitstopRemaining;
+        BreakPosture();
+        if (wasHitstop)
+        {
+            _phase = CombatPhase.Hitstop;
+            _phaseBeforeHitstop = CombatPhase.PostureBroken;
+            _hitstopRemaining = hitstopRemaining;
+        }
+        else
+        {
+            EnterHitstop(_tuning.HitstopSeconds);
+        }
+    }
+
     /// <summary>Resets health, posture, momentum, and the current action.</summary>
     public void Reset()
     {

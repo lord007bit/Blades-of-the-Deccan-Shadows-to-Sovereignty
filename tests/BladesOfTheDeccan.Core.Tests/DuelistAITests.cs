@@ -81,6 +81,29 @@ public sealed class DuelistAITests
     }
 
     [Fact]
+    public void StreamlinedAIParsParryOnceInsideTheThreatWindow()
+    {
+        DuelistAI ai = CreateAI(new AttackTokenCoordinator());
+        DuelistCommand parry = ai.Update(Input(
+            targetPhase: CombatPhase.Windup,
+            targetDirection: CombatDirection.Right,
+            distance: 1.5f,
+            selfStreamlinedGuard: true,
+            targetPhaseRemaining: 0.10f
+        ));
+
+        Assert.Equal(DuelistAction.Parry, parry.Action);
+        DuelistCommand waiting = ai.Update(Input(
+            targetPhase: CombatPhase.Windup,
+            targetDirection: CombatDirection.Right,
+            distance: 1.5f,
+            selfStreamlinedGuard: true,
+            targetPhaseRemaining: 0.10f
+        ));
+        Assert.Equal(DuelistAction.None, waiting.Action);
+    }
+
+    [Fact]
     public void MoveCycleIsDeterministicAndIncludesRedUnblockable()
     {
         AttackMoveContract[] attacks = CreateAttacks();
@@ -140,11 +163,13 @@ public sealed class DuelistAITests
         CombatDirection targetDirection = CombatDirection.None,
         float distance = 1.5f,
         ulong id = 1,
-        float delta = 0.016f
+        float delta = 0.016f,
+        bool selfStreamlinedGuard = false,
+        float targetPhaseRemaining = 0.20f
     ) => new(
         id,
-        Snapshot(selfPhase),
-        Snapshot(targetPhase, targetDirection),
+        Snapshot(selfPhase, streamlinedGuard: selfStreamlinedGuard),
+        Snapshot(targetPhase, targetDirection, targetPhaseRemaining),
         new Vector2(0.0f, -1.0f),
         distance,
         delta,
@@ -153,17 +178,19 @@ public sealed class DuelistAITests
 
     private static CombatSnapshot Snapshot(
         CombatPhase phase,
-        CombatDirection direction = CombatDirection.None
+        CombatDirection direction = CombatDirection.None,
+        float phaseRemaining = 0.20f,
+        bool streamlinedGuard = false
     ) => new(
         phase,
         direction,
-        0.20f,
+        phaseRemaining,
         100.0f,
         0.0f,
         100.0f,
         0.0f,
         phase == CombatPhase.Blocking,
-        false,
+        streamlinedGuard,
         0.0f
     );
 

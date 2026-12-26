@@ -126,6 +126,42 @@ public sealed class SiegeCombatPoolTests
     }
 
     [Fact]
+    public void TierAParryReflectsPostureWithoutHealthDamage()
+    {
+        var pool = new SiegeCombatPool(new AttackTokenCoordinator(1));
+        pool.SetStreamlinedGuard(true);
+        var weapon = new WeaponContract("test_weapon", 20.0f, 2.0f, 0.01f, 0.10f, 0.30f, 10.0f)
+        {
+            ParryWindowSeconds = 0.20f,
+        };
+        var attack = new AttackMoveContract("test_gold", CombatDirection.Left, 1.0f, 1.0f, true, true)
+        {
+            WindupSeconds = 0.01f,
+            ActiveSeconds = 0.10f,
+            RecoverySeconds = 0.30f,
+            HitstopSeconds = 0.01f,
+        };
+        var block = new AttackMoveContract("test_block", CombatDirection.Left, 1.0f, 1.0f, true, true)
+        {
+            IsBlock = true,
+        };
+        var attacks = new[] { attack, attack, attack, attack };
+        var blocks = new[] { block, block, block, block };
+        pool.SetWeaponLoadout(0, weapon, attacks, blocks);
+        var positions = new Vector3[SiegeCombatPool.Capacity];
+        var active = new bool[SiegeCombatPool.Capacity];
+        positions[0] = new Vector3(-0.5f, 0.0f, 0.0f);
+        positions[1] = new Vector3(0.5f, 0.0f, 0.0f);
+        active[0] = true;
+        active[1] = true;
+
+        pool.Update(0.016f, positions, active);
+
+        Assert.Equal(100.0f, pool.GetSnapshot(1).Health);
+        Assert.Equal(15.0f, pool.GetSnapshot(0).Posture, 3);
+    }
+
+    [Fact]
     public void TierAWeaponAndGuardControlsApplyToEveryCombatant()
     {
         var pool = new SiegeCombatPool(new AttackTokenCoordinator(2));

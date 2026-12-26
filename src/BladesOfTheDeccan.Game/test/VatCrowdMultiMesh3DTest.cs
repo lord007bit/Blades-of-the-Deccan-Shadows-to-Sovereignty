@@ -2,6 +2,7 @@ namespace BladesOfTheDeccan.Game.Tests;
 
 using System;
 using System.Threading.Tasks;
+using BladesOfTheDeccan.Core.Crowd;
 using BladesOfTheDeccan.Game.Rendering;
 using Chickensoft.GoDotTest;
 using Godot;
@@ -106,6 +107,34 @@ public sealed class VatCrowdMultiMesh3DTest : TestClass
             {
                 throw new InvalidOperationException("VAT crowd did not retain its fixed 220-slot buffers.");
             }
+        }
+        finally
+        {
+            crowd.Free();
+        }
+    }
+
+    [Test]
+    public void VatEngineReplacementDrainsWorkerAndCapturesNewState()
+    {
+        var crowd = new VatCrowdMultiMesh3D { SimulationEnabled = false };
+        TestScene.AddChild(crowd);
+        try
+        {
+            crowd.SetPhysicsProcess(false);
+            crowd.SetEngine(new ConcentricCrowdEngine());
+            crowd._PhysicsProcess(0.016);
+
+            crowd.SetEngine(new ConcentricCrowdEngine());
+
+            if (crowd.IsWorkerBusy || crowd.CrowdSnapshot.TickCount != 0
+                || crowd.CrowdSnapshot.TierACount != 20 || crowd.CrowdSnapshot.TierBCount != 120
+                || crowd.VisibleFighterCount != 140)
+            {
+                throw new InvalidOperationException("VAT engine replacement retained stale worker or crowd state.");
+            }
+
+            crowd.DrainWorker();
         }
         finally
         {

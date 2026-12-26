@@ -276,6 +276,14 @@ public partial class DuelistController : Node
         }
 
         _hitDone = true;
-        _ = targetCombat.ResolveIncomingAttack(_currentMove, hit.Damage, hit.PostureDamage);
+        CombatResolution resolution = targetCombat.ResolveIncomingAttack(
+            _currentMove,
+            hit.Damage,
+            hit.PostureDamage
+        );
+        if (resolution.Outcome == CombatOutcome.Parried && _combat is not null)
+        {
+            _combat.ApplyPostureDamage(resolution.AttackerPostureDamage);
+        }
     }
 }
