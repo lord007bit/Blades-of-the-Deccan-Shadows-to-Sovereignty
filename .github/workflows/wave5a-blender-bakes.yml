@@ -1,0 +1,87 @@
+name: Wave 5A War Hub Blender Bakes
+
+on:
+  workflow_dispatch:
+    inputs:
+      blender_version:
+        description: Blender 4.5 LTS patch version
+        required: true
+        default: "4.5.0"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wave5a-blender-bakes
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download and verify Blender 4.5 LTS
+        id: blender
+        run: |
+          set -Eeuo pipefail
+          version="${{ inputs.blender_version }}"
+          if [[ ! "$version" =~ ^4\.5\.[0-9]+$ ]]; then
+            echo "::error::Wave 5A requires a Blender 4.5 LTS patch version" >&2
+            exit 2
+          fi
+          archive="blender-${version}-linux-x64.tar.xz"
+          release="https://download.blender.org/release/Blender4.5"
+          curl --fail --location --retry 3 "$release/$archive" --output "/tmp/$archive"
+          curl --fail --location --retry 3 "$release/blender-${version}.sha256" --output /tmp/blender-wave5a.sha256
+          expected=$(awk -v name="$archive" '$2 == name {print $1; exit}' /tmp/blender-wave5a.sha256)
+          if [ -z "$expected" ]; then
+            echo "::error::Blender archive checksum was not found" >&2
+            exit 1
+          fi
+          actual=$(sha256sum "/tmp/$archive" | awk '{print $1}')
+          if [ "$expected" != "$actual" ]; then
+            echo "::error::Blender archive checksum mismatch" >&2
+            exit 1
+          fi
+          mkdir -p /opt/blender
+          tar -xJf "/tmp/$archive" -C /opt/blender --strip-components=1
+          /opt/blender/blender --background --factory-startup --python-expr "import bpy; print('BLENDER_VERSION=' + bpy.app.version_string)"
+
+      - name: Bake Rajgad War Hub and station kit
+        run: |
+          set -euo pipefail
+          /opt/blender/blender --background --factory-startup --python tools/blender_wave5a.py
+
+      - name: Measure, register, and validate binaries
+        run: |
+          set -euo pipefail
+          python3 tools/register_wave5a_assets.py --repo-root . --require
+          python3 tools/check_wave5a_bakes.py
+          git add docs/assets/ASSET_MANIFEST.md docs/assets/LICENSES.md docs/assets/WAVE5A_BAKES.md assets/blockout/wave5a_*.glb
+          python3 tools/validate_docs_and_manifest.py --repo-root .
+
+      - name: Commit and push measured bake provenance
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then
+            echo "No Wave 5A bake changes to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat: bake Wave 5A War Hub kit"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Upload measured GLBs and bake register
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave5a-war-hub-blender-bakes
+          path: |
+            assets/blockout/wave5a_*.glb
+            docs/assets/WAVE5A_BAKES.md
+          if-no-files-found: error
+          retention-days: 7
