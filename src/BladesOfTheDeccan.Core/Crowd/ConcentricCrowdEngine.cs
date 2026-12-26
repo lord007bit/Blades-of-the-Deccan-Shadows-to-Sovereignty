@@ -15,6 +15,9 @@ public sealed class ConcentricCrowdEngine
     /// <summary>Minimum supported deterministic Tier B fighter count.</summary>
     public const int TierBMinimum = 100;
 
+    /// <summary>Seconds between distant Tier C battalion updates (2 Hz).</summary>
+    public const float TierCUpdateIntervalSeconds = 0.5f;
+
     private const int LaneCount = 8;
     private const float PromoteDistance = 24.0f;
     private const float DemoteDistance = 34.0f;
@@ -46,6 +49,7 @@ public sealed class ConcentricCrowdEngine
     private int _demotionCount;
     private int _bannerCount;
     private float _visualTime;
+    private float _tierCUpdateAccumulator;
     private ulong _tickCount;
 
     /// <summary>Creates a crowd with all buffers allocated up front.</summary>
@@ -65,6 +69,7 @@ public sealed class ConcentricCrowdEngine
         _laneTime = new float[capacity];
         _banners = new CrowdBannerVisual[Math.Min(MaxBanners, capacity)];
         _arrows = new CrowdArrowVisual[MaxArrows];
+        _tierCUpdateAccumulator = TierCUpdateIntervalSeconds;
 
         int initialActiveCount = config.InitialTierACount + config.InitialTierBCount;
         for (int index = 0; index < capacity; index++)
@@ -72,7 +77,7 @@ public sealed class ConcentricCrowdEngine
             _fighters[index] = new CrowdFighter(
                 index,
                 BattlefieldTier.TierC,
-                InitialPosition(index, initialActiveCount),
+                InitialPosition(index, initialActiveCount, config.InitialTierACount),
                 Vector3.Zero,
                 HeadingFor(index),
                 index % LaneCount,
@@ -206,9 +211,14 @@ public sealed class ConcentricCrowdEngine
         _promotionCount = 0;
         _demotionCount = 0;
         _tierACountAtTickStart = _tierACount;
+        bool updateTierC = AdvanceTierCClock(deltaSeconds);
         for (int index = 0; index < _fighters.Length; index++)
         {
-            TickFighter(index, deltaSeconds);
+            CrowdFighter fighter = _fighters[index];
+            if (updateTierC || !fighter.IsActive || fighter.Tier != BattlefieldTier.TierC)
+            {
+                TickFighter(index, deltaSeconds);
+            }
         }
 
         UpdateArrows(deltaSeconds);
@@ -219,6 +229,18 @@ public sealed class ConcentricCrowdEngine
             _visualTime = 0.0f;
             RebuildVisuals();
         }
+    }
+
+    private bool AdvanceTierCClock(float deltaSeconds)
+    {
+        _tierCUpdateAccumulator += deltaSeconds;
+        if (_tierCUpdateAccumulator < TierCUpdateIntervalSeconds)
+        {
+            return false;
+        }
+
+        _tierCUpdateAccumulator = 0.0f;
+        return true;
     }
 
     private void TickFighter(int index, float deltaSeconds)
@@ -637,14 +659,26 @@ public sealed class ConcentricCrowdEngine
         }
     }
 
-    private static Vector3 InitialPosition(int index, int initialActiveCount)
+    private static Vector3 InitialPosition(int index, int initialActiveCount, int initialTierACount)
     {
         int lane = index % LaneCount;
         int rank = index / LaneCount;
         float angle = lane * (MathF.PI * 2.0f / LaneCount);
-        float radius = index < initialActiveCount
-            ? index < 20 ? 5.0f + (rank * 1.5f) : 12.0f + ((rank % 12) * 3.0f)
-            : 65.0f + ((rank % 8) * 5.0f);
+        float radius;
+        if (index >= initialActiveCount)
+        {
+            radius = 65.0f + ((rank % 8) * 5.0f);
+        }
+        else if (index < initialTierACount)
+        {
+            radius = 5.0f + (rank * 1.5f);
+        }
+        else
+        {
+            int tierBRank = (index - initialTierACount) / LaneCount;
+            radius = 20.0f + ((tierBRank % 12) * 2.5f);
+        }
+
         return new Vector3(MathF.Cos(angle) * radius, 0.0f, MathF.Sin(angle) * radius);
     }
 

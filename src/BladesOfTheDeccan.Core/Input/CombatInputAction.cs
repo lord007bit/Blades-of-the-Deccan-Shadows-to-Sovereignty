@@ -71,4 +71,18 @@ public enum CombatInputAction
     ToggleMonsoon,
     /// <summary>Show the Mouse+KB and Gamepad controls reference.</summary>
     ControlsReference,
+    /// <summary>Order the Mavla squad to hold a chokepoint.</summary>
+    SquadHoldChokepoint,
+    /// <summary>Order the Mavla squad to flank or ambush.</summary>
+    SquadFlankAmbush,
+    /// <summary>Order a coordinated Mavla volley.</summary>
+    SquadVolley,
+    /// <summary>Order low-profile Mavla shadow stealth.</summary>
+    SquadShadowStealth,
+    /// <summary>Reset the playable siege stress arena.</summary>
+    ResetSiege,
+    /// <summary>Toggle the 120 and 180 fighter stress presets.</summary>
+    ToggleFighterPreset,
+    /// <summary>Toggle concentric tier bounds and labels.</summary>
+    ToggleTierDebug,
 }

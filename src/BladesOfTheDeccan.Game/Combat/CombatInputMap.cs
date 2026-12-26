@@ -104,6 +104,13 @@ public static class CombatInputMap
         CombatInputAction.RouteNext => "route_next",
         CombatInputAction.ToggleMonsoon => "toggle_monsoon",
         CombatInputAction.ControlsReference => "controls_reference",
+        CombatInputAction.SquadHoldChokepoint => "squad_hold_chokepoint",
+        CombatInputAction.SquadFlankAmbush => "squad_flank_ambush",
+        CombatInputAction.SquadVolley => "squad_volley",
+        CombatInputAction.SquadShadowStealth => "squad_shadow_stealth",
+        CombatInputAction.ResetSiege => "reset_siege",
+        CombatInputAction.ToggleFighterPreset => "toggle_fighter_preset",
+        CombatInputAction.ToggleTierDebug => "toggle_tier_debug",
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 
