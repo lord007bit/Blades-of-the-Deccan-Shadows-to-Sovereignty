@@ -13,6 +13,7 @@ public partial class GreyboxScene : Node3D
     {
         BuildFloor();
         BuildProp();
+        BuildWave2Assets();
         BuildEnvironment();
         BuildCameraAndLight();
         BuildUi();
@@ -74,6 +75,39 @@ public partial class GreyboxScene : Node3D
         prop.Position = new Vector3(2.0f, 0.5f, 0.0f);
         prop.Scale = new Vector3(0.5f, 0.5f, 0.5f);
         AddChild(prop);
+    }
+
+    private void BuildWave2Assets()
+    {
+        AddAssetInstance(
+            "res://assets/blockout/wave2_weapons.glb",
+            "Wave2WeaponRack",
+            new Vector3(0.0f, 0.15f, -2.8f),
+            new Vector3(0.5f, 0.5f, 0.5f)
+        );
+        AddAssetInstance(
+            "res://assets/blockout/wave2_courtyard_props.glb",
+            "Wave2CourtyardProps",
+            Vector3.Zero,
+            new Vector3(0.75f, 0.75f, 0.75f)
+        );
+    }
+
+    private void AddAssetInstance(string path, string name, Vector3 position, Vector3 scale)
+    {
+        PackedScene scene = GD.Load<PackedScene>(path)
+            ?? throw new InvalidOperationException($"Unable to load Wave 2B asset: {path}");
+        Node? instance = scene.Instantiate();
+        if (instance is not Node3D asset)
+        {
+            instance?.Free();
+            throw new InvalidOperationException($"Wave 2B asset root is not a Node3D: {path}");
+        }
+
+        asset.Name = name;
+        asset.Position = position;
+        asset.Scale = scale;
+        AddChild(asset);
     }
 
     private void BuildEnvironment()

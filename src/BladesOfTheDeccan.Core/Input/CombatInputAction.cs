@@ -41,4 +41,14 @@ public enum CombatInputAction
     CameraUp,
     /// <summary>Look down with a gamepad.</summary>
     CameraDown,
+    /// <summary>Cycle the lock-on target during group sparring.</summary>
+    TargetNext,
+    /// <summary>Start a one-versus-one courtyard encounter.</summary>
+    Encounter1v1,
+    /// <summary>Start a one-versus-three courtyard encounter.</summary>
+    Encounter1v3,
+    /// <summary>Reset the current courtyard encounter.</summary>
+    EncounterReset,
+    /// <summary>Cycle to the next weapon loadout.</summary>
+    WeaponNext,
 }

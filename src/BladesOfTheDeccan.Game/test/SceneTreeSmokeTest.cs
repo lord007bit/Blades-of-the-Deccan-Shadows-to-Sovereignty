@@ -1,6 +1,9 @@
 namespace BladesOfTheDeccan.Game.Tests;
 
 using System;
+using BladesOfTheDeccan.Core.Combat;
+using BladesOfTheDeccan.Core.Contracts;
+using BladesOfTheDeccan.Game.Combat;
 using BladesOfTheDeccan.Game.Rendering;
 using BladesOfTheDeccan.Game.UI;
 using Chickensoft.GoDotTest;
@@ -119,6 +122,158 @@ public sealed class SceneTreeSmokeTest : TestClass
         finally
         {
             instance.Free();
+        }
+    }
+
+    [Test]
+    public void Wave2BRigAndHudNodesArePresent()
+    {
+        Node? instance = InstantiateGreybox();
+        try
+        {
+            string[] requiredNodes =
+            {
+                "PlayerBlockout/Rig/AnimationPlayer",
+                "PlayerBlockout/Rig/AnimationTree",
+                "PlayerBlockout/Rig/Skeleton/TwoBoneIK",
+                "PlayerBlockout/Rig/Skeleton/WeaponSocket/WeaponTip",
+                "PlayerBlockout/Rig/SlashTrail",
+                "EnemyBlockout1/Rig/AnimationTree",
+                "EnemyBlockout1/Rig/SlashTrail",
+                "SparringCourtyardController/CombatUi/CombatHud",
+                "Wave2WeaponRack",
+                "Wave2CourtyardProps",
+            };
+            foreach (string nodeName in requiredNodes)
+            {
+                if (instance.GetNodeOrNull(nodeName) is null)
+                {
+                    throw new InvalidOperationException($"Wave 2B scene is missing {nodeName}.");
+                }
+            }
+        }
+        finally
+        {
+            instance.Free();
+        }
+    }
+
+    [Test]
+    public void Wave2BAttackVisualTransitionIsSmokeTestable()
+    {
+        Node? instance = InstantiateGreybox();
+        try
+        {
+            if (instance.GetNodeOrNull("PlayerBlockout/Rig") is not ProceduralHumanoidRig rig)
+            {
+                throw new InvalidOperationException("Wave 2B procedural rig is missing.");
+            }
+
+            CombatSnapshot windup = new(
+                CombatPhase.Windup,
+                CombatDirection.Left,
+                0.20f,
+                100.0f,
+                0.0f,
+                100.0f,
+                0.0f,
+                false,
+                false,
+                0.0f
+            );
+            rig.SetAttackVisual(windup, true);
+            rig.SetAttackVisual(windup with { Phase = CombatPhase.Active }, true);
+            rig.ResetPose();
+        }
+        finally
+        {
+            instance.Free();
+        }
+    }
+
+    [Test]
+    public void Wave2BWeaponAndTargetControlsAreDeterministic()
+    {
+        Node? instance = InstantiateGreybox();
+        try
+        {
+            if (instance.GetNodeOrNull("SparringCourtyardController") is not SparringCourtyardController courtyard)
+            {
+                throw new InvalidOperationException("Wave 2B courtyard controller is missing.");
+            }
+
+            for (int weapon = 0; weapon < 4; weapon++)
+            {
+                courtyard.SelectWeapon(weapon);
+                if (courtyard.WeaponIndex != weapon || courtyard.PlayerSnapshot.Health <= 0.0f)
+                {
+                    throw new InvalidOperationException($"Weapon selection failed at {weapon}.");
+                }
+            }
+
+            courtyard.SetEncounterMode(3);
+            courtyard.CycleTarget();
+            if (courtyard.LockedTargetIndex != 1)
+            {
+                throw new InvalidOperationException("Lock-on did not advance to the second enemy.");
+            }
+
+            courtyard.CycleTarget();
+            courtyard.CycleTarget();
+            if (courtyard.LockedTargetIndex != 0)
+            {
+                throw new InvalidOperationException("Lock-on did not wrap through the group.");
+            }
+        }
+        finally
+        {
+            instance.Free();
+        }
+    }
+
+    [Test]
+    public void Wave2BRigAndEncounterResetAreLifecycleSafe()
+    {
+        long before = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
+        Node? instance = InstantiateGreybox();
+        try
+        {
+            if (!string.Equals(instance.GetNodeOrNull("PlayerBlockout/Rig/Skeleton/TwoBoneIK")?.GetClass(), "TwoBoneIK3D", StringComparison.Ordinal)
+                || !string.Equals(instance.GetNodeOrNull("PlayerBlockout/Rig/SlashTrail")?.GetClass(), "Trail3D", StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("Wave 2B native IK or trail nodes are missing.");
+            }
+
+            if (instance.GetNodeOrNull("SparringCourtyardController") is not SparringCourtyardController courtyard)
+            {
+                throw new InvalidOperationException("Wave 2B courtyard controller is missing.");
+            }
+
+            courtyard.SetEncounterMode(3);
+            courtyard.ResetEncounter();
+            if (courtyard.ActiveEnemyCount != 3 || courtyard.ActiveTokenCount != 0
+                || courtyard.PlayerSnapshot.Health <= 0.0f)
+            {
+                throw new InvalidOperationException("Encounter reset did not restore the 1v3 state.");
+            }
+
+            for (int index = 0; index < 3; index++)
+            {
+                if (courtyard.GetEnemySnapshot(index).Health <= 0.0f)
+                {
+                    throw new InvalidOperationException("An enemy was not reset to full health.");
+                }
+            }
+        }
+        finally
+        {
+            instance.Free();
+        }
+
+        long after = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
+        if (after != before)
+        {
+            throw new InvalidOperationException($"Encounter teardown changed orphan count from {before} to {after}.");
         }
     }
 

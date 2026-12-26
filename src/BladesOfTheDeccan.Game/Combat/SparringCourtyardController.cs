@@ -6,40 +6,81 @@ using BladesOfTheDeccan.Core.Combat;
 using BladesOfTheDeccan.Core.Contracts;
 using BladesOfTheDeccan.Core.Input;
 using BladesOfTheDeccan.Game.Data;
+using BladesOfTheDeccan.Game.UI;
 using Godot;
 
-/// <summary>Builds and runs the Wave 2A procedural sparring courtyard.</summary>
+/// <summary>Builds and runs the Wave 2B procedural sparring courtyard.</summary>
 public partial class SparringCourtyardController : Node
 {
-    private const int EnemyCount = 3;
-    private const float EnemyMaxHealth = 100.0f;
-    private const float EnemyMaxPosture = 100.0f;
+    private const int MaxEnemyCount = 3;
+    private const int WeaponCount = 4;
 
     private CharacterBody3D? _player;
+    private ProceduralHumanoidRig? _playerRig;
     private CharacterBody3D[] _enemies = Array.Empty<CharacterBody3D>();
-    private ulong[] _enemyIds = Array.Empty<ulong>();
-    private float[] _enemyHealth = Array.Empty<float>();
-    private float[] _enemyPosture = Array.Empty<float>();
-    private int[] _enemyPhase = Array.Empty<int>();
-    private int[] _enemyMove = Array.Empty<int>();
-    private float[] _enemyTimer = Array.Empty<float>();
-    private bool[] _enemyHitDone = Array.Empty<bool>();
-    private readonly AttackMoveContract[] _attackMoves = new AttackMoveContract[5];
-    private readonly AttackMoveContract[] _blockMoves = new AttackMoveContract[5];
-    private readonly AttackMoveContract[] _enemyMoves = new AttackMoveContract[5];
+    private DuelistController[] _duelists = Array.Empty<DuelistController>();
+    private readonly AttackMoveContract[] _attackMoves = new AttackMoveContract[4];
+    private readonly AttackMoveContract[] _blockMoves = new AttackMoveContract[4];
+    private readonly AttackMoveContract[] _enemyAttacks = new AttackMoveContract[5];
+    private readonly AttackTokenCoordinator _tokens = new(1);
     private WeaponContract _weapon;
     private CombatStateMachine? _combat;
     private CombatInputController? _input;
     private CombatPhysicsSweep? _sweep;
+    private CombatCameraController? _cameraController;
     private Label? _statusLabel;
     private Label? _telegraphLabel;
     private Label? _guardLabel;
+    private Label? _modeLabel;
+    private CombatHud? _combatHud;
     private Button? _remapButton;
+    private Button? _guardButton;
+    private Button? _mode1Button;
+    private Button? _mode3Button;
+    private Button? _resetButton;
+    private Button? _targetButton;
+    private OptionButton? _weaponSelector;
     private bool _awaitingRemap;
     private double _uiRemaining;
+    private int _activeEnemyCount = 1;
+    private int _lockedTargetIndex;
+    private int _weaponIndex;
+    private AttackMoveContract _playerMove;
+    private bool _hasPlayerMove;
+    private Vector3 _playerSpawn;
+    private Vector3 _playerSpawnRotation;
+    private float _lastPlayerHitstop;
 
     /// <summary>Gets or sets the scene root that owns the procedural blockouts.</summary>
     public Node3D? Root { get; set; }
+
+    /// <summary>Gets the active enemy count for encounter tests and HUD.</summary>
+    public int ActiveEnemyCount => _activeEnemyCount;
+
+    /// <summary>Gets the selected weapon index.</summary>
+    public int WeaponIndex => _weaponIndex;
+
+    /// <summary>Gets the player combat snapshot for HUD and lifecycle tests.</summary>
+    public CombatSnapshot PlayerSnapshot => _combat?.Snapshot ?? default;
+
+    /// <summary>Gets the number of currently owned group attack tokens.</summary>
+    public int ActiveTokenCount => _tokens.HolderCount;
+
+    /// <summary>Gets the current lock-on target index for HUD and control tests.</summary>
+    public int LockedTargetIndex => _lockedTargetIndex;
+
+    /// <summary>Gets one enemy snapshot without allocating a collection.</summary>
+    /// <param name="index">Zero-based active enemy index.</param>
+    /// <returns>The enemy combat snapshot.</returns>
+    public CombatSnapshot GetEnemySnapshot(int index)
+    {
+        if (index < 0 || index >= _activeEnemyCount || index >= _duelists.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        return _duelists[index].Snapshot;
+    }
 
     public override void _Ready()
     {
@@ -51,10 +92,11 @@ public partial class SparringCourtyardController : Node
         _input = new CombatInputController { Name = "CombatInputController" };
         AddChild(_input);
         BuildCombatants();
-        LoadLoadout();
+        LoadLoadout(0);
         BuildCamera();
         _sweep = new CombatPhysicsSweep();
         BuildUi();
+        SetEncounterMode(1);
     }
 
     public override void _ExitTree()
@@ -64,6 +106,37 @@ public partial class SparringCourtyardController : Node
             _remapButton.Pressed -= OnRemapPressed;
         }
 
+        if (_guardButton is not null)
+        {
+            _guardButton.Pressed -= OnGuardPressed;
+        }
+
+        if (_weaponSelector is not null)
+        {
+            _weaponSelector.ItemSelected -= OnWeaponSelected;
+        }
+
+        if (_mode1Button is not null)
+        {
+            _mode1Button.Pressed -= On1v1Pressed;
+        }
+
+        if (_mode3Button is not null)
+        {
+            _mode3Button.Pressed -= On1v3Pressed;
+        }
+
+        if (_resetButton is not null)
+        {
+            _resetButton.Pressed -= OnResetPressed;
+        }
+
+        if (_targetButton is not null)
+        {
+            _targetButton.Pressed -= OnTargetNextPressed;
+        }
+
+        _tokens.Clear();
         _sweep?.Dispose();
         _sweep = null;
         _combat = null;
@@ -82,7 +155,9 @@ public partial class SparringCourtyardController : Node
             {
                 _remapButton.Text = "Gamepad left attack remapped";
             }
+
             GetViewport().SetInputAsHandled();
+            return;
         }
     }
 
@@ -95,15 +170,26 @@ public partial class SparringCourtyardController : Node
 
         float step = (float)delta;
         CombatInputState input = _input.CurrentState;
+        if (HandleCourtyardInput(input))
+        {
+            return;
+        }
+
+        if (input.TargetNextPressed)
+        {
+            CycleTarget();
+        }
+
+        FaceLockedTarget();
         _combat.SetMovement(input.Move, step);
         if (input.StreamlinedGuardPressed)
         {
-            _combat.SetStreamlinedGuard(!_combat.Snapshot.StreamlinedGuard);
+            ToggleStreamlinedGuard();
         }
 
         if (input.AttackPressed && input.AttackDirection != CombatDirection.None)
         {
-            _combat.TryAttack(_attackMoves[(int)input.AttackDirection]);
+            TryPlayerAttack(input.AttackDirection);
         }
 
         if (input.ParryPressed)
@@ -113,7 +199,7 @@ public partial class SparringCourtyardController : Node
 
         if (input.BlockHeld && input.BlockDirection != CombatDirection.None)
         {
-            _combat.TryBlock(_blockMoves[(int)input.BlockDirection], true);
+            TryPlayerBlock(input.BlockDirection);
         }
         else
         {
@@ -122,11 +208,49 @@ public partial class SparringCourtyardController : Node
 
         MovePlayer(input.Move, step);
         _combat.Tick(step);
-        UpdateEnemies(step);
+        _playerRig?.SetAttackVisual(_combat.Snapshot, _hasPlayerMove);
+        TickDuelists(step);
         if (_combat.CanActiveHit)
         {
             SweepActiveHit();
         }
+
+        float hitstop = _combat.Snapshot.HitstopRemainingSeconds;
+        if (hitstop > 0.0f && _lastPlayerHitstop <= 0.0f)
+        {
+            _cameraController?.PulseHitstop();
+        }
+
+        _lastPlayerHitstop = hitstop;
+    }
+
+    private bool HandleCourtyardInput(CombatInputState input)
+    {
+        if (input.Encounter1v1Pressed)
+        {
+            SetEncounterMode(1);
+            return true;
+        }
+
+        if (input.Encounter1v3Pressed)
+        {
+            SetEncounterMode(3);
+            return true;
+        }
+
+        if (input.EncounterResetPressed)
+        {
+            ResetEncounter();
+            return true;
+        }
+
+        if (input.WeaponNextPressed)
+        {
+            SelectWeapon((_weaponIndex + 1) % WeaponCount);
+            return true;
+        }
+
+        return false;
     }
 
     public override void _Process(double delta)
@@ -138,23 +262,63 @@ public partial class SparringCourtyardController : Node
         }
 
         _uiRemaining = 0.10;
-        CombatSnapshot snapshot = _combat.Snapshot;
-        if (_statusLabel is not null)
+        UpdateHud();
+    }
+
+    /// <summary>Switches between one and three active duelists and resets the encounter.</summary>
+    public void SetEncounterMode(int enemyCount)
+    {
+        _activeEnemyCount = Math.Clamp(enemyCount, 1, MaxEnemyCount);
+        ResetEncounter();
+    }
+
+    /// <summary>Resets health, positions, AI timers, hitstop, and attack tokens.</summary>
+    public void ResetEncounter()
+    {
+        _tokens.Clear();
+        _lastPlayerHitstop = 0.0f;
+        _combat?.Reset();
+        _playerMove = default;
+        _hasPlayerMove = false;
+        _playerRig?.ResetPose();
+        if (_player is not null)
         {
-            _statusLabel.Text = "HP "
-                + snapshot.Health.ToString("0", CultureInfo.InvariantCulture)
-                + " | Posture "
-                + snapshot.Posture.ToString("0", CultureInfo.InvariantCulture)
-                + " | "
-                + snapshot.Phase;
+            _player.Position = _playerSpawn;
+            _player.Rotation = _playerSpawnRotation;
+            _player.Velocity = Vector3.Zero;
         }
 
-        if (_guardLabel is not null)
+        for (int index = 0; index < _duelists.Length; index++)
         {
-            _guardLabel.Text = snapshot.StreamlinedGuard
-                ? "Streamlined Guard: ON — timing parries"
-                : "Streamlined Guard: OFF — four-way block";
+            _duelists[index].Reset();
+            bool active = index < _activeEnemyCount;
+            _enemies[index].Visible = active;
+            _enemies[index].CollisionLayer = active ? 2U : 0U;
         }
+
+        _lockedTargetIndex = 0;
+        UpdateCameraTarget();
+        _uiRemaining = 0.0;
+    }
+
+    /// <summary>Selects one of the four data-driven weapon loadouts.</summary>
+    public void SelectWeapon(int weaponIndex)
+    {
+        _weaponIndex = Math.Clamp(weaponIndex, 0, WeaponCount - 1);
+        LoadLoadout(_weaponIndex);
+        ResetEncounter();
+    }
+
+    /// <summary>Advances the camera's lock-on target within the active group.</summary>
+    public void CycleTarget()
+    {
+        if (_activeEnemyCount <= 1)
+        {
+            return;
+        }
+
+        _lockedTargetIndex = (_lockedTargetIndex + 1) % _activeEnemyCount;
+        UpdateCameraTarget();
     }
 
     private void BuildCombatants()
@@ -171,43 +335,42 @@ public partial class SparringCourtyardController : Node
             6,
             new Color(0.25f, 0.65f, 0.95f)
         );
-        var weaponVisual = new MeshInstance3D
-        {
-            Name = "WeaponBlockout",
-            Mesh = new BoxMesh { Size = new Vector3(0.07f, 0.07f, 0.85f) },
-            Position = new Vector3(0.35f, 0.90f, -0.35f),
-            RotationDegrees = new Vector3(0.0f, 0.0f, -25.0f),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.8f, 0.85f) },
-        };
-        _player.AddChild(weaponVisual);
-
+        _playerSpawn = _player.Position;
+        _playerSpawnRotation = _player.Rotation;
+        _playerRig = _player.GetNodeOrNull<ProceduralHumanoidRig>("Rig");
+        AddPlayerWeaponVisual();
         Vector3[] positions =
         {
             new Vector3(0.0f, 0.0f, -0.90f),
             new Vector3(1.40f, 0.0f, -1.80f),
             new Vector3(-1.40f, 0.0f, -1.80f),
         };
-        _enemies = new CharacterBody3D[EnemyCount];
-        _enemyIds = new ulong[EnemyCount];
-        _enemyHealth = new float[EnemyCount];
-        _enemyPosture = new float[EnemyCount];
-        _enemyPhase = new int[EnemyCount];
-        _enemyMove = new int[EnemyCount];
-        _enemyTimer = new float[EnemyCount];
-        _enemyHitDone = new bool[EnemyCount];
-        for (int index = 0; index < EnemyCount; index++)
+        _enemies = new CharacterBody3D[MaxEnemyCount];
+        _duelists = new DuelistController[MaxEnemyCount];
+        for (int index = 0; index < MaxEnemyCount; index++)
         {
             _enemies[index] = BuildCombatant(
                 $"EnemyBlockout{index + 1}",
                 positions[index],
                 2,
-                5,
+                7,
                 new Color(0.85f, 0.30f, 0.20f)
             );
-            _enemyIds[index] = _enemies[index].GetInstanceId();
-            _enemyHealth[index] = EnemyMaxHealth;
-            _enemyTimer[index] = 1.0f + (index * 0.35f);
         }
+    }
+
+    private void AddPlayerWeaponVisual()
+    {
+        if (_player is null)
+        {
+            return;
+        }
+
+        _player.AddChild(new Marker3D
+        {
+            Name = "WeaponBlockout",
+            Position = new Vector3(0.35f, 0.90f, -0.35f),
+        });
     }
 
     private CharacterBody3D BuildCombatant(
@@ -230,13 +393,7 @@ public partial class SparringCourtyardController : Node
             CollisionLayer = collisionLayer,
             CollisionMask = collisionMask,
         };
-        body.AddChild(new MeshInstance3D
-        {
-            Name = "Visual",
-            Mesh = new CapsuleMesh { Radius = 0.35f, Height = 1.8f },
-            Position = new Vector3(0.0f, 0.90f, 0.0f),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = color },
-        });
+        body.AddChild(new ProceduralHumanoidRig { Name = "Rig", Tint = color });
         body.AddChild(new CollisionShape3D
         {
             Name = "Collision",
@@ -247,23 +404,49 @@ public partial class SparringCourtyardController : Node
         return body;
     }
 
-    private void LoadLoadout()
+    private void LoadLoadout(int weaponIndex)
     {
-        WeaponData weaponData = LoadResource<WeaponData>(
-            "res://Data/Resources/weapon_talwar_dhaal.tres"
-        );
+        _tokens.Clear();
+        string weaponId = WeaponId(weaponIndex);
+        WeaponData weaponData = LoadResource<WeaponData>($"res://Data/Resources/weapon_{weaponId}.tres");
         _weapon = DataResourceMapper.ToContract(weaponData);
         string[] directions = { "left", "right", "overhead", "thrust" };
         for (int index = 0; index < directions.Length; index++)
         {
             string direction = directions[index];
-            _attackMoves[index + 1] = LoadMove($"attack_talwar_dhaal_{direction}.tres");
-            _blockMoves[index + 1] = LoadMove($"block_talwar_dhaal_{direction}.tres");
-            _enemyMoves[index] = _attackMoves[index + 1];
+            _attackMoves[index] = LoadMove($"attack_{weaponId}_{direction}.tres");
+            _blockMoves[index] = LoadMove($"block_{weaponId}_{direction}.tres");
+            _enemyAttacks[index] = _attackMoves[index];
         }
 
-        _enemyMoves[4] = LoadMove("attack_khanda_overhead.tres");
+        _enemyAttacks[4] = LoadMove("attack_khanda_overhead.tres");
         _combat = new CombatStateMachine(_weapon);
+        ConfigureDuelists();
+        if (_weaponSelector is not null)
+        {
+            _weaponSelector.Select(weaponIndex);
+        }
+    }
+
+    private void ConfigureDuelists()
+    {
+        for (int index = 0; index < _enemies.Length; index++)
+        {
+            if (_duelists[index] is null)
+            {
+                _duelists[index] = new DuelistController { Name = $"Duelist{index + 1}" };
+                _enemies[index].AddChild(_duelists[index]);
+            }
+
+            _duelists[index].Configure(
+                _enemies[index],
+                _player ?? throw new InvalidOperationException("Player is required."),
+                _weapon,
+                _enemyAttacks,
+                _blockMoves,
+                _tokens
+            );
+        }
     }
 
     private void BuildCamera()
@@ -280,14 +463,14 @@ public partial class SparringCourtyardController : Node
             Root.AddChild(camera);
         }
 
-        var cameraController = new CombatCameraController
+        _cameraController = new CombatCameraController
         {
             Name = "CombatCameraController",
             Player = _player,
             Target = _enemies.Length > 0 ? _enemies[0] : null,
             Camera = camera,
         };
-        AddChild(cameraController);
+        AddChild(_cameraController);
     }
 
     private void BuildUi()
@@ -297,31 +480,138 @@ public partial class SparringCourtyardController : Node
         _telegraphLabel = NewLabel("TelegraphStatus", new Vector2(24.0f, 112.0f));
         _telegraphLabel.Text = "Telegraph: waiting";
         _guardLabel = NewLabel("GuardStatus", new Vector2(24.0f, 148.0f));
-        _guardLabel.Text = "Streamlined Guard: OFF — four-way block";
+        _modeLabel = NewLabel("EncounterStatus", new Vector2(24.0f, 184.0f));
+        _combatHud = new CombatHud();
+        ui.AddChild(_combatHud);
+        ui.AddChild(_statusLabel);
+        ui.AddChild(_telegraphLabel);
+        ui.AddChild(_guardLabel);
+        ui.AddChild(_modeLabel);
+        _mode1Button = BuildEncounterControls(ui);
+        AddChild(ui);
+    }
+
+    private Button BuildEncounterControls(CanvasLayer ui)
+    {
+        _guardButton = new Button
+        {
+            Name = "StreamlinedGuardButton",
+            Text = "Streamlined Guard: OFF",
+            Position = new Vector2(24.0f, 220.0f),
+            CustomMinimumSize = new Vector2(250.0f, 36.0f),
+        };
+        _guardButton.Pressed += OnGuardPressed;
         _remapButton = new Button
         {
             Name = "RemapGamepadAttack",
             Text = "Remap gamepad left attack",
-            Position = new Vector2(24.0f, 184.0f),
-            CustomMinimumSize = new Vector2(330.0f, 40.0f),
+            Position = new Vector2(24.0f, 264.0f),
+            CustomMinimumSize = new Vector2(280.0f, 36.0f),
         };
         _remapButton.Pressed += OnRemapPressed;
-        ui.AddChild(_statusLabel);
-        ui.AddChild(_telegraphLabel);
-        ui.AddChild(_guardLabel);
+        _weaponSelector = new OptionButton
+        {
+            Name = "WeaponSelector",
+            Position = new Vector2(24.0f, 308.0f),
+            CustomMinimumSize = new Vector2(280.0f, 36.0f),
+        };
+        for (int index = 0; index < WeaponCount; index++)
+        {
+            _weaponSelector.AddItem(WeaponName(index), index);
+        }
+
+        _weaponSelector.ItemSelected += OnWeaponSelected;
+        _mode1Button = NewButton("Mode1v1", "1v1", new Vector2(330.0f, 184.0f));
+        _mode1Button.Pressed += On1v1Pressed;
+        _mode3Button = NewButton("Mode1v3", "1v3", new Vector2(330.0f, 228.0f));
+        _mode3Button.Pressed += On1v3Pressed;
+        _resetButton = NewButton("ResetEncounter", "Reset", new Vector2(330.0f, 272.0f));
+        _resetButton.Pressed += OnResetPressed;
+        _targetButton = NewButton("NextTarget", "Next target", new Vector2(330.0f, 316.0f));
+        _targetButton.Pressed += OnTargetNextPressed;
+        ui.AddChild(_guardButton);
         ui.AddChild(_remapButton);
-        AddChild(ui);
+        ui.AddChild(_weaponSelector);
+        ui.AddChild(_mode1Button);
+        ui.AddChild(_mode3Button);
+        ui.AddChild(_resetButton);
+        ui.AddChild(_targetButton);
+        return _mode1Button;
+    }
+
+    private static Button NewButton(string name, string text, Vector2 position)
+    {
+        return new Button
+        {
+            Name = name,
+            Text = text,
+            Position = position,
+            CustomMinimumSize = new Vector2(150.0f, 36.0f),
+        };
     }
 
     private static Label NewLabel(string name, Vector2 position)
     {
-        var label = new Label
+        return new Label
         {
             Name = name,
             Position = position,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        return label;
+    }
+
+    private void TickDuelists(float step)
+    {
+        if (_combat is null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < _activeEnemyCount; index++)
+        {
+            _duelists[index].Tick(step, _combat);
+        }
+    }
+
+    private void TryPlayerAttack(CombatDirection direction)
+    {
+        int index = (int)direction - 1;
+        if (_combat is null || index < 0 || index >= _attackMoves.Length)
+        {
+            return;
+        }
+
+        AttackMoveContract move = _attackMoves[index];
+        if (_combat.TryAttack(move))
+        {
+            _playerMove = move;
+            _hasPlayerMove = true;
+        }
+    }
+
+    private void TryPlayerBlock(CombatDirection direction)
+    {
+        int index = (int)direction - 1;
+        if (_combat is not null && index >= 0 && index < _blockMoves.Length)
+        {
+            _combat.TryBlock(_blockMoves[index], true);
+        }
+    }
+
+    private void FaceLockedTarget()
+    {
+        if (_player is null || _lockedTargetIndex >= _activeEnemyCount || _enemies.Length == 0)
+        {
+            return;
+        }
+
+        Node3D target = _enemies[_lockedTargetIndex];
+        Vector3 offset = target.GlobalPosition - _player.GlobalPosition;
+        offset.Y = 0.0f;
+        if (offset.LengthSquared() > 0.0001f)
+        {
+            _player.LookAt(target.GlobalPosition, Vector3.Up);
+        }
     }
 
     private void MovePlayer(System.Numerics.Vector2 input, float delta)
@@ -343,160 +633,176 @@ public partial class SparringCourtyardController : Node
         _player.MoveAndSlide();
     }
 
-    private void UpdateEnemies(float delta)
-    {
-        if (_combat is null)
-        {
-            return;
-        }
-
-        for (int index = 0; index < _enemies.Length; index++)
-        {
-            if (_enemyHealth[index] > 0.0f)
-            {
-                UpdateEnemy(index, delta);
-            }
-        }
-    }
-
-    private void UpdateEnemy(int index, float delta)
-    {
-        if (_combat is null)
-        {
-            return;
-        }
-
-        _enemyTimer[index] -= delta;
-        int phase = _enemyPhase[index];
-        if (phase == 0 && _enemyTimer[index] <= 0.0f)
-        {
-            _enemyMove[index] = (_enemyMove[index] + 1) % _enemyMoves.Length;
-            _enemyPhase[index] = 1;
-            _enemyTimer[index] = _enemyMoves[_enemyMove[index]].WindupSeconds;
-            ShowTelegraph(_enemyMoves[_enemyMove[index]]);
-        }
-        else if (phase == 1 && _enemyTimer[index] <= 0.0f)
-        {
-            _enemyPhase[index] = 2;
-            _enemyTimer[index] = _enemyMoves[_enemyMove[index]].ActiveSeconds;
-            _enemyHitDone[index] = false;
-        }
-
-        if (_enemyPhase[index] == 2)
-        {
-            AttackMoveContract move = _enemyMoves[_enemyMove[index]];
-            if (!_enemyHitDone[index])
-            {
-                CombatResolution resolution = _combat.ResolveIncomingAttack(
-                    move,
-                    18.0f * move.DamageMultiplier,
-                    12.0f * move.PostureMultiplier
-                );
-                _enemyHitDone[index] = true;
-                if (resolution.AttackerPostureDamage > 0.0f)
-                {
-                    _enemyPosture[index] = MathF.Min(
-                        EnemyMaxPosture,
-                        _enemyPosture[index] + resolution.AttackerPostureDamage
-                    );
-                }
-            }
-
-            if (_enemyTimer[index] <= 0.0f)
-            {
-                _enemyPhase[index] = 3;
-                _enemyTimer[index] = move.RecoverySeconds;
-            }
-        }
-        else if (_enemyPhase[index] == 3 && _enemyTimer[index] <= 0.0f)
-        {
-            _enemyPhase[index] = 0;
-            _enemyTimer[index] = 1.5f + (index * 0.25f);
-        }
-    }
-
-    private void ShowTelegraph(AttackMoveContract move)
-    {
-        if (_telegraphLabel is null || _combat is null)
-        {
-            return;
-        }
-
-        CombatTelegraph telegraph = CombatStateMachine.GetTelegraph(move);
-        _telegraphLabel.Text = telegraph.Kind switch
-        {
-            TelegraphKind.GoldParryable => "Telegraph: GOLD — parryable",
-            TelegraphKind.RedUnblockable => "Telegraph: RED — unblockable",
-            _ => "Telegraph: blockable",
-        };
-        _telegraphLabel.AddThemeColorOverride(
-            "font_color",
-            telegraph.Kind == TelegraphKind.RedUnblockable
-                ? new Color(1.0f, 0.15f, 0.10f)
-                : new Color(1.0f, 0.78f, 0.12f)
-        );
-    }
-
     private void SweepActiveHit()
     {
-        if (_combat is null || _player is null || _sweep is null)
+        if (_combat is null || _player is null || _sweep is null || !_hasPlayerMove)
         {
             return;
         }
 
+        Vector3 forward = (_player.GlobalTransform.Basis * Vector3.Forward).Normalized();
         Vector3 center = _player.GlobalPosition
-            + (Vector3.Forward * (_weapon.ReachMeters * 0.75f))
+            + (forward * (_weapon.ReachMeters * 0.75f))
             + new Vector3(0.0f, 0.90f, 0.0f);
         int count = _sweep.Query(_player.GetWorld3D().DirectSpaceState, center, 0.35f);
         for (int intersection = 0; intersection < count; intersection++)
         {
-            ulong targetId = _sweep.GetTargetId(intersection);
-            int enemyIndex = FindEnemy(targetId);
-            if (enemyIndex < 0)
-            {
-                continue;
-            }
-
-            float distance = MathF.Max(
-                0.0f,
-                (_enemies[enemyIndex].GlobalPosition - _player.GlobalPosition).Length() - 0.35f
-            );
-            CombatHitResult hit = _combat.TryResolveOutgoingHit(targetId, distance);
-            if (hit.Outcome != CombatOutcome.Hit)
-            {
-                continue;
-            }
-
-            _enemyHealth[enemyIndex] = MathF.Max(0.0f, _enemyHealth[enemyIndex] - hit.Damage);
-            _enemyPosture[enemyIndex] = MathF.Min(
-                EnemyMaxPosture,
-                _enemyPosture[enemyIndex] + hit.PostureDamage
-            );
-            if (_enemyHealth[enemyIndex] <= 0.0f)
-            {
-                _enemies[enemyIndex].Visible = false;
-                _enemies[enemyIndex].CollisionLayer = 0;
-            }
-            else if (_enemyPosture[enemyIndex] >= EnemyMaxPosture)
-            {
-                _enemyPosture[enemyIndex] = 0.0f;
-                _enemyPhase[enemyIndex] = 3;
-                _enemyTimer[enemyIndex] = 1.5f;
-            }
+            ResolveSweepIntersection(_sweep.GetTargetId(intersection));
         }
+    }
+
+    private void ResolveSweepIntersection(ulong targetId)
+    {
+        if (_combat is null)
+        {
+            return;
+        }
+
+        int enemyIndex = FindEnemy(targetId);
+        if (enemyIndex < 0 || enemyIndex >= _activeEnemyCount || _player is null)
+        {
+            return;
+        }
+
+        float distance = MathF.Max(
+            0.0f,
+            (_enemies[enemyIndex].GlobalPosition - _player.GlobalPosition).Length() - 0.35f
+        );
+        CombatHitResult hit = _combat.TryResolveOutgoingHit(targetId, distance);
+        if (hit.Outcome != CombatOutcome.Hit || _duelists[enemyIndex].Combat is not { } targetCombat)
+        {
+            return;
+        }
+
+        _ = targetCombat.ResolveIncomingAttack(_playerMove, hit.Damage, hit.PostureDamage);
     }
 
     private int FindEnemy(ulong targetId)
     {
-        for (int index = 0; index < _enemyIds.Length; index++)
+        for (int index = 0; index < _duelists.Length; index++)
         {
-            if (_enemyIds[index] == targetId)
+            if (_duelists[index].Id == targetId)
             {
                 return index;
             }
         }
 
         return -1;
+    }
+
+    private void UpdateHud()
+    {
+        if (_combat is null)
+        {
+            return;
+        }
+
+        CombatSnapshot snapshot = _combat.Snapshot;
+        if (_statusLabel is not null)
+        {
+            _statusLabel.Text = "HP "
+                + snapshot.Health.ToString("0", CultureInfo.InvariantCulture)
+                + " | Posture "
+                + snapshot.Posture.ToString("0", CultureInfo.InvariantCulture)
+                + " | " + snapshot.Phase;
+        }
+
+        if (_guardLabel is not null)
+        {
+            _guardLabel.Text = snapshot.StreamlinedGuard
+                ? "Streamlined Guard: ON — timing parries"
+                : "Streamlined Guard: OFF — four-way block";
+        }
+
+        if (_guardButton is not null)
+        {
+            _guardButton.Text = snapshot.StreamlinedGuard
+                ? "Streamlined Guard: ON"
+                : "Streamlined Guard: OFF";
+        }
+
+        if (_modeLabel is not null)
+        {
+            _modeLabel.Text = $"Mode: 1v{_activeEnemyCount} | Weapon: {WeaponName(_weaponIndex)}";
+        }
+
+        UpdateTelegraphHud();
+        UpdateCombatHud(snapshot);
+    }
+
+    private void UpdateCombatHud(CombatSnapshot playerSnapshot)
+    {
+        if (_combatHud is null || _duelists.Length == 0)
+        {
+            return;
+        }
+
+        int targetIndex = Math.Clamp(_lockedTargetIndex, 0, _activeEnemyCount - 1);
+        CombatSnapshot targetSnapshot = _duelists[targetIndex].Snapshot;
+        DuelistController target = _duelists[targetIndex];
+        _combatHud.UpdateState(
+            playerSnapshot,
+            targetSnapshot,
+            target.Telegraph,
+            target.HasTelegraph,
+            _combat?.Snapshot.HitstopRemainingSeconds ?? 0.0f
+        );
+    }
+
+    private void UpdateTelegraphHud()
+    {
+        if (_telegraphLabel is null)
+        {
+            return;
+        }
+
+        for (int index = 0; index < _activeEnemyCount; index++)
+        {
+            DuelistController duelist = _duelists[index];
+            if (!duelist.HasTelegraph)
+            {
+                continue;
+            }
+
+            CombatTelegraph telegraph = duelist.Telegraph;
+            _telegraphLabel.Text = telegraph.Kind switch
+            {
+                TelegraphKind.GoldParryable => "Telegraph: GOLD — parryable",
+                TelegraphKind.RedUnblockable => "Telegraph: RED — unblockable",
+                _ => "Telegraph: blockable",
+            };
+            _telegraphLabel.AddThemeColorOverride(
+                "font_color",
+                telegraph.Kind == TelegraphKind.RedUnblockable
+                    ? new Color(1.0f, 0.15f, 0.10f)
+                    : new Color(1.0f, 0.78f, 0.12f)
+            );
+            return;
+        }
+
+        _telegraphLabel.Text = "Telegraph: waiting";
+        _telegraphLabel.AddThemeColorOverride("font_color", Colors.White);
+    }
+
+    private void ToggleStreamlinedGuard()
+    {
+        if (_combat is not null)
+        {
+            _combat.SetStreamlinedGuard(!_combat.Snapshot.StreamlinedGuard);
+            _uiRemaining = 0.0;
+        }
+    }
+
+    private void UpdateCameraTarget()
+    {
+        if (_cameraController is null || _enemies.Length == 0)
+        {
+            return;
+        }
+
+        _cameraController.Target = _lockedTargetIndex < _activeEnemyCount
+            ? _enemies[_lockedTargetIndex]
+            : _enemies[0];
     }
 
     private void OnRemapPressed()
@@ -508,6 +814,18 @@ public partial class SparringCourtyardController : Node
         }
     }
 
+    private void OnGuardPressed() => ToggleStreamlinedGuard();
+
+    private void On1v1Pressed() => SetEncounterMode(1);
+
+    private void On1v3Pressed() => SetEncounterMode(3);
+
+    private void OnResetPressed() => ResetEncounter();
+
+    private void OnTargetNextPressed() => CycleTarget();
+
+    private void OnWeaponSelected(long index) => SelectWeapon((int)index);
+
     private static AttackMoveContract LoadMove(string filename)
     {
         AttackMoveData data = LoadResource<AttackMoveData>($"res://Data/Resources/{filename}");
@@ -517,4 +835,22 @@ public partial class SparringCourtyardController : Node
     private static T LoadResource<T>(string path)
         where T : Resource =>
         GD.Load<T>(path) ?? throw new InvalidOperationException($"Unable to load combat resource: {path}");
+
+    private static string WeaponId(int index) => index switch
+    {
+        0 => "talwar_dhaal",
+        1 => "dandpatta",
+        2 => "firangi",
+        3 => "khanda",
+        _ => throw new ArgumentOutOfRangeException(nameof(index)),
+    };
+
+    private static string WeaponName(int index) => index switch
+    {
+        0 => "Talwar + Dhaal",
+        1 => "Dandpatta",
+        2 => "Firangi",
+        3 => "Khanda",
+        _ => throw new ArgumentOutOfRangeException(nameof(index)),
+    };
 }

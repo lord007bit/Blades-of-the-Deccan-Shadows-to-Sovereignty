@@ -55,7 +55,12 @@ public partial class CombatInputController : Node
             blockHeld,
             Input.IsActionJustPressed(ActionName(CombatInputAction.Parry)),
             Input.IsActionJustPressed(ActionName(CombatInputAction.LockOn)),
-            Input.IsActionJustPressed(ActionName(CombatInputAction.StreamlinedGuard))
+            Input.IsActionJustPressed(ActionName(CombatInputAction.StreamlinedGuard)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.TargetNext)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.Encounter1v1)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.Encounter1v3)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.EncounterReset)),
+            Input.IsActionJustPressed(ActionName(CombatInputAction.WeaponNext))
         );
     }
 

@@ -29,6 +29,30 @@ public sealed class InputAndCameraTests
     }
 
     [Fact]
+    public void DefaultKeyboardBindingsDoNotCollide()
+    {
+        InputBinding[] bindings = CombatInputBindings.CreateDefaults();
+        for (int first = 0; first < bindings.Length; first++)
+        {
+            if (bindings[first].Device != InputDevice.KeyboardMouse
+                || bindings[first].Kind != InputBindingKind.Key)
+            {
+                continue;
+            }
+
+            for (int second = first + 1; second < bindings.Length; second++)
+            {
+                Assert.True(
+                    bindings[second].Device != InputDevice.KeyboardMouse
+                    || bindings[second].Kind != InputBindingKind.Key
+                    || bindings[first].Code != bindings[second].Code,
+                    $"Duplicate keyboard binding for code {bindings[first].Code}."
+                );
+            }
+        }
+    }
+
+    [Fact]
     public void CameraOrbitClampsPitchAndHonorsDistanceScale()
     {
         var rig = new CombatCameraRig(distance: 4.0f, height: 1.0f);

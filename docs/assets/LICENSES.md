@@ -21,3 +21,10 @@ This register records the license terms associated with manifest entries. Add th
 | OFL-1.1 | `assets/fonts/NotoSansDevanagari-Regular.ttf` | Pinned v2.007 full/ttf member; valid SFNT signature. |
 | OFL-1.1 | `assets/fonts/OFL.txt` | Upstream license text from the pinned v2.007 tag. |
 | Self-authored | `assets/blockout/wave1a_blockout_smoke.glb` | Blender 4.5.0 headless smoke; valid glTF 2.0 output. |
+
+## Wave 2B Blender 4.5.0 LTS assets
+
+| License | Asset path | Verification |
+| --- | --- | --- |
+| Self-authored | `assets/blockout/wave2_weapons.glb` | Headless Blender 4.5.0 bake in run `51894851607`; valid glTF 2.0, 32,932 bytes, four weapon roots and named sockets. |
+| Self-authored | `assets/blockout/wave2_courtyard_props.glb` | Headless Blender 4.5.0 bake in run `51894949038`; valid glTF 2.0, 23,888 bytes, courtyard props and spawn/socket markers. |

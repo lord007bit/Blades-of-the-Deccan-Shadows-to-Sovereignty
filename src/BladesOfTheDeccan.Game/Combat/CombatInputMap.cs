@@ -89,6 +89,11 @@ public static class CombatInputMap
         CombatInputAction.CameraRight => "camera_right",
         CombatInputAction.CameraUp => "camera_up",
         CombatInputAction.CameraDown => "camera_down",
+        CombatInputAction.TargetNext => "target_next",
+        CombatInputAction.Encounter1v1 => "encounter_1v1",
+        CombatInputAction.Encounter1v3 => "encounter_1v3",
+        CombatInputAction.EncounterReset => "encounter_reset",
+        CombatInputAction.WeaponNext => "weapon_next",
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 

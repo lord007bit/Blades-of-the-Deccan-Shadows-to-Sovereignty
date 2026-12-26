@@ -14,6 +14,7 @@ public partial class CombatCameraController : Node3D
     private PhysicsIntersectRayResult3D? _rayResult;
     private Camera3D? _camera;
     private Vector2 _mouseLook;
+    private float _impactRemaining;
 
     /// <summary>Gets or sets the player whose focus point is orbited.</summary>
     public Node3D? Player { get; set; }
@@ -79,6 +80,12 @@ public partial class CombatCameraController : Node3D
         }
     }
 
+    /// <summary>Adds a subtle, decaying impact offset without changing combat timing.</summary>
+    public void PulseHitstop()
+    {
+        _impactRemaining = 0.12f;
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (_camera is null || _rayParameters is null || _rayResult is null || Player is null)
@@ -133,8 +140,26 @@ public partial class CombatCameraController : Node3D
             _rig.SetDistanceScale(1.0f);
         }
 
-        _camera.GlobalPosition = desiredPosition;
-        _camera.LookAt(desiredPosition + ToGodot(pose.Forward), Vector3.Up);
+        ApplyCameraPose(desiredPosition, ToGodot(pose.Forward), (float)delta);
+    }
+
+    private void ApplyCameraPose(Vector3 desiredPosition, Vector3 forward, float delta)
+    {
+        if (_camera is null)
+        {
+            return;
+        }
+
+        Vector3 cameraPosition = desiredPosition;
+        if (_impactRemaining > 0.0f)
+        {
+            _impactRemaining = MathF.Max(0.0f, _impactRemaining - delta);
+            float strength = _impactRemaining / 0.12f;
+            cameraPosition += new Vector3(0.0f, 0.035f * strength, 0.0f);
+        }
+
+        _camera.GlobalPosition = cameraPosition;
+        _camera.LookAt(cameraPosition + forward, Vector3.Up);
     }
 
     private StringName ActionName(CombatInputAction action) => _actionNames[(int)action];

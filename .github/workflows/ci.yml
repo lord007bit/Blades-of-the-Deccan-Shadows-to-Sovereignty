@@ -49,6 +49,8 @@ jobs:
         run: dotnet restore BladesOfTheDeccan.sln
       - name: Stage canonical runtime assets
         run: python3 tools/sync_game_assets.py --repo-root .
+      - name: Validate Wave 2B Blender assets
+        run: python3 tools/validate_wave2_assets.py --repo-root .
       - name: Inspect GodotSharp 4.8 physics metadata
         run: |
           set -euo pipefail
