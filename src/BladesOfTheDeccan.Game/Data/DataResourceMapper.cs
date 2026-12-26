@@ -16,7 +16,13 @@ public static class DataResourceMapper
             data.ActiveSeconds,
             data.RecoverySeconds,
             data.PostureDamage
-        );
+        ) with
+        {
+            BlockStability = data.BlockStability,
+            ParryWindowSeconds = data.ParryWindowSeconds,
+            MomentumDamageScale = data.MomentumDamageScale,
+            MomentumPostureScale = data.MomentumPostureScale,
+        };
     }
 
     public static AttackMoveContract ToContract(AttackMoveData data)
@@ -29,7 +35,14 @@ public static class DataResourceMapper
             data.PostureMultiplier,
             data.IsParryable,
             data.IsBlockable
-        );
+        ) with
+        {
+            WindupSeconds = data.WindupSeconds,
+            ActiveSeconds = data.ActiveSeconds,
+            RecoverySeconds = data.RecoverySeconds,
+            HitstopSeconds = data.HitstopSeconds,
+            IsBlock = data.IsBlock,
+        };
     }
 
     public static EnemyArchetypeContract ToContract(EnemyArchetype data)
