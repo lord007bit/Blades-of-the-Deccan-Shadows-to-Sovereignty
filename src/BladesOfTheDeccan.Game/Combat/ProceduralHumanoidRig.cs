@@ -186,8 +186,8 @@ public partial class ProceduralHumanoidRig : Node3D
         var states = new AnimationNodeStateMachine();
         states.AddNode("idle", new AnimationNodeAnimation { Animation = "idle" });
         states.AddNode("slash", new AnimationNodeAnimation { Animation = "slash" });
-        states.AddTransition("idle", "slash", new AnimationNodeTransition());
-        states.AddTransition("slash", "idle", new AnimationNodeTransition());
+        states.AddTransition("idle", "slash", new AnimationNodeStateMachineTransition());
+        states.AddTransition("slash", "idle", new AnimationNodeStateMachineTransition());
         _animationTree = new AnimationTree
         {
             Name = "AnimationTree",

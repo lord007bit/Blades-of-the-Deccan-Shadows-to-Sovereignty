@@ -140,16 +140,26 @@ public partial class CombatCameraController : Node3D
             _rig.SetDistanceScale(1.0f);
         }
 
+        ApplyCameraPose(desiredPosition, ToGodot(pose.Forward), (float)delta);
+    }
+
+    private void ApplyCameraPose(Vector3 desiredPosition, Vector3 forward, float delta)
+    {
+        if (_camera is null)
+        {
+            return;
+        }
+
         Vector3 cameraPosition = desiredPosition;
         if (_impactRemaining > 0.0f)
         {
-            _impactRemaining = MathF.Max(0.0f, _impactRemaining - (float)delta);
+            _impactRemaining = MathF.Max(0.0f, _impactRemaining - delta);
             float strength = _impactRemaining / 0.12f;
             cameraPosition += new Vector3(0.0f, 0.035f * strength, 0.0f);
         }
 
         _camera.GlobalPosition = cameraPosition;
-        _camera.LookAt(cameraPosition + ToGodot(pose.Forward), Vector3.Up);
+        _camera.LookAt(cameraPosition + forward, Vector3.Up);
     }
 
     private StringName ActionName(CombatInputAction action) => _actionNames[(int)action];

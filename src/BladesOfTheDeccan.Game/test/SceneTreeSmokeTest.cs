@@ -25,19 +25,11 @@ public sealed class SceneTreeSmokeTest : TestClass
                 "Ground",
                 "PlayerBlockout",
                 "PlayerBlockout/WeaponBlockout",
-                "PlayerBlockout/Rig/AnimationPlayer",
-                "PlayerBlockout/Rig/AnimationTree",
-                "PlayerBlockout/Rig/Skeleton/TwoBoneIK",
-                "PlayerBlockout/Rig/Skeleton/WeaponSocket/WeaponTip",
-                "PlayerBlockout/Rig/SlashTrail",
                 "EnemyBlockout1",
-                "EnemyBlockout1/Rig/AnimationTree",
-                "EnemyBlockout1/Rig/SlashTrail",
                 "GroundCollision",
                 "SparringCourtyardController/CombatInputController",
                 "SparringCourtyardController/CombatCameraController",
                 "SparringCourtyardController/CombatUi/RemapGamepadAttack",
-                "SparringCourtyardController/CombatUi/CombatHud",
                 "Wave1A_Blockout",
                 "GreyboxCamera",
                 "GreyboxSun",
@@ -132,14 +124,45 @@ public sealed class SceneTreeSmokeTest : TestClass
     }
 
     [Test]
+    public void Wave2BRigAndHudNodesArePresent()
+    {
+        Node? instance = InstantiateGreybox();
+        try
+        {
+            string[] requiredNodes =
+            {
+                "PlayerBlockout/Rig/AnimationPlayer",
+                "PlayerBlockout/Rig/AnimationTree",
+                "PlayerBlockout/Rig/Skeleton/TwoBoneIK",
+                "PlayerBlockout/Rig/Skeleton/WeaponSocket/WeaponTip",
+                "PlayerBlockout/Rig/SlashTrail",
+                "EnemyBlockout1/Rig/AnimationTree",
+                "EnemyBlockout1/Rig/SlashTrail",
+                "SparringCourtyardController/CombatUi/CombatHud",
+            };
+            foreach (string nodeName in requiredNodes)
+            {
+                if (instance.GetNodeOrNull(nodeName) is null)
+                {
+                    throw new InvalidOperationException($"Wave 2B scene is missing {nodeName}.");
+                }
+            }
+        }
+        finally
+        {
+            instance.Free();
+        }
+    }
+
+    [Test]
     public void Wave2BRigAndEncounterResetAreLifecycleSafe()
     {
         long before = (long)Performance.GetMonitor(Performance.Monitor.ObjectOrphanNodeCount);
         Node? instance = InstantiateGreybox();
         try
         {
-            if (instance.GetNodeOrNull("PlayerBlockout/Rig/Skeleton/TwoBoneIK")?.GetClass() != "TwoBoneIK3D"
-                || instance.GetNodeOrNull("PlayerBlockout/Rig/SlashTrail")?.GetClass() != "Trail3D")
+            if (!string.Equals(instance.GetNodeOrNull("PlayerBlockout/Rig/Skeleton/TwoBoneIK")?.GetClass(), "TwoBoneIK3D", StringComparison.Ordinal)
+                || !string.Equals(instance.GetNodeOrNull("PlayerBlockout/Rig/SlashTrail")?.GetClass(), "Trail3D", StringComparison.Ordinal))
             {
                 throw new InvalidOperationException("Wave 2B native IK or trail nodes are missing.");
             }
