@@ -219,7 +219,7 @@ public sealed class SpatialHashGrid
     {
         if (eventData.Kind is not AcousticEventKind.Footstep and not AcousticEventKind.Armor
             and not AcousticEventKind.SwordClash and not AcousticEventKind.ToradarGunshot
-            and not AcousticEventKind.TutariHorn)
+            and not AcousticEventKind.TutariHorn and not AcousticEventKind.TorchExtinguished)
         {
             throw new ArgumentOutOfRangeException(nameof(eventData));
         }

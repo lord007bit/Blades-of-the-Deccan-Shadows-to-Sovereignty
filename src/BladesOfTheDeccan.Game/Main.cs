@@ -1,5 +1,6 @@
 namespace BladesOfTheDeccan.Game;
 
+using System;
 using Godot;
 #if DEBUG
 using System.Reflection;
@@ -22,7 +23,16 @@ public partial class Main : Node
             return;
         }
 #endif
-        Error error = GetTree().ChangeSceneToFile("res://Game.tscn");
+        string scenePath = "res://Wave3Fort.tscn";
+        foreach (string argument in OS.GetCmdlineArgs())
+        {
+            if (string.Equals(argument, "--wave2", StringComparison.Ordinal))
+            {
+                scenePath = "res://Game.tscn";
+            }
+        }
+
+        Error error = GetTree().ChangeSceneToFile(scenePath);
         if (error != Error.Ok)
         {
             GD.PushError($"Unable to load the bootstrap scene: {error}");

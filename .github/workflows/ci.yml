@@ -53,6 +53,10 @@ jobs:
         run: python3 tools/validate_wave2_assets.py --repo-root .
       - name: Validate Wave 3A Blender assets
         run: python3 tools/validate_wave3_assets.py --repo-root .
+      - name: Stage pinned Terrain3D native runtime
+        run: |
+          python3 tools/download_terrain3d.py --output artifacts/terrain3d-release
+          python3 tools/terrain3d_smoke.py stage-game --release-root artifacts/terrain3d-release --output src/BladesOfTheDeccan.Game/addons/terrain_3d
       - name: Inspect GodotSharp 4.8 physics metadata
         run: |
           set -euo pipefail
@@ -112,6 +116,8 @@ jobs:
         run: godot --headless --path src/BladesOfTheDeccan.Game --editor --quit
       - name: Compile monsoon shaders headlessly
         run: godot --headless --path src/BladesOfTheDeccan.Game res://test/ShaderCompileProbe.tscn --quit-after 10
+      - name: Smoke the playable Wave 3 fort scene
+        run: godot --headless --path src/BladesOfTheDeccan.Game res://Wave3Fort.tscn --quit-after 20
       - name: Run SceneTree and orphan-node smoke tests
         run: godot --headless --path src/BladesOfTheDeccan.Game --run-tests --quit-on-finish
       - name: Recheck repository policy

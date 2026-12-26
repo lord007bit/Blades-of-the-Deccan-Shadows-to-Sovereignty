@@ -101,6 +101,32 @@ public partial class StealthLightingController : Node3D, ILightOcclusionQuery
         );
     }
 
+    /// <summary>Removes a torch from Core and disables its Godot light.</summary>
+    /// <param name="id">Stable torch identifier.</param>
+    /// <returns>True when the torch was registered.</returns>
+    public bool RemoveTorch(int id)
+    {
+        bool removed = _registry.RemoveTorch(id);
+        if (_torchNodes.TryGetValue(id, out OmniLight3D? light))
+        {
+            light.Visible = false;
+            light.LightEnergy = 0.0f;
+        }
+
+        return removed;
+    }
+
+    /// <summary>Restores a previously registered torch's Godot light after re-lighting.</summary>
+    /// <param name="id">Stable torch identifier.</param>
+    public void ShowTorch(int id)
+    {
+        if (_torchNodes.TryGetValue(id, out OmniLight3D? light))
+        {
+            light.Visible = true;
+            light.LightEnergy = 1.0f;
+        }
+    }
+
     /// <summary>Configures one fixed exposure sample evaluated during physics processing.</summary>
     public void SetExposureSample(int index, Vector3 point, Vector3 normal, bool active = true)
     {

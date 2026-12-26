@@ -29,6 +29,9 @@ public partial class CombatCameraController : Node3D
         set => _camera = value;
     }
 
+    /// <summary>Gets or sets whether this controller drives the camera.</summary>
+    public bool Enabled { get; set; } = true;
+
     public override void _Ready()
     {
         CombatInputMap.EnsureInstalled();
@@ -54,8 +57,10 @@ public partial class CombatCameraController : Node3D
             AddChild(_camera);
         }
 
-        _camera.Current = true;
-        Input.MouseMode = Input.MouseModeEnum.Captured;
+        _camera.Current = Enabled;
+        Input.MouseMode = Enabled
+            ? Input.MouseModeEnum.Captured
+            : Input.MouseModeEnum.Visible;
     }
 
     public override void _ExitTree()
@@ -74,6 +79,11 @@ public partial class CombatCameraController : Node3D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (!Enabled)
+        {
+            return;
+        }
+
         if (@event is InputEventMouseMotion motion)
         {
             _mouseLook += motion.ScreenRelative;
@@ -88,7 +98,7 @@ public partial class CombatCameraController : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_camera is null || _rayParameters is null || _rayResult is null || Player is null)
+        if (!Enabled || _camera is null || _rayParameters is null || _rayResult is null || Player is null)
         {
             return;
         }

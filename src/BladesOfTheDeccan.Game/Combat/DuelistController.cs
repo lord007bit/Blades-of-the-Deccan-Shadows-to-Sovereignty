@@ -130,6 +130,21 @@ public partial class DuelistController : Node
         }
     }
 
+    /// <summary>Moves this duelist and updates its encounter respawn transform.</summary>
+    /// <param name="position">New spawn position in world metres.</param>
+    /// <param name="rotation">New spawn rotation.</param>
+    public void SetSpawn(Vector3 position, Vector3 rotation)
+    {
+        _spawnPosition = position;
+        _spawnRotation = rotation;
+        if (_body is not null)
+        {
+            _body.Position = position;
+            _body.Rotation = rotation;
+            _body.Velocity = Vector3.Zero;
+        }
+    }
+
     /// <summary>Restores this duelist to its initial encounter state.</summary>
     public void Reset()
     {

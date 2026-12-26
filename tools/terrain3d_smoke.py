@@ -74,6 +74,20 @@ def prepare(release_root: Path, output: Path) -> None:
     print(f"Prepared isolated Terrain3D smoke project at {output}")
 
 
+def stage_game(release_root: Path, output: Path) -> None:
+    """Stage only runtime addon files; editor GDScript stays out of the game project."""
+    addon = find_addon(release_root)
+    if output.exists():
+        shutil.rmtree(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(
+        addon,
+        output,
+        ignore=shutil.ignore_patterns("*.gd", "*.gd.uid", "*.cs", "*.csproj", "*.sln"),
+    )
+    print(f"Staged Terrain3D runtime addon at {output} (zero GDScript files)")
+
+
 def verify(export_dir: Path) -> None:
     files = [path for path in export_dir.rglob("*") if path.is_file()]
     gd_files = [path for path in files if path.suffix == ".gd"]
@@ -102,10 +116,15 @@ def main() -> int:
     prepare_parser.add_argument("--output", type=Path, required=True)
     verify_parser = subparsers.add_parser("verify")
     verify_parser.add_argument("--export-dir", type=Path, required=True)
+    stage_parser = subparsers.add_parser("stage-game")
+    stage_parser.add_argument("--release-root", type=Path, required=True)
+    stage_parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.command == "prepare":
             prepare(args.release_root.resolve(), args.output.resolve())
+        elif args.command == "stage-game":
+            stage_game(args.release_root.resolve(), args.output.resolve())
         else:
             verify(args.export_dir.resolve())
     except (OSError, ValueError) as error:

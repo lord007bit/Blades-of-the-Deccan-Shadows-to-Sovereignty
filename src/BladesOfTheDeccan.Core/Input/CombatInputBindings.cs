@@ -1,11 +1,20 @@
 namespace BladesOfTheDeccan.Core.Input;
 
+using System.Collections.Generic;
+
 /// <summary>Default cross-device bindings for the sparring foundation.</summary>
 public static class CombatInputBindings
 {
     /// <summary>Returns a new mutable array of default bindings.</summary>
     /// <returns>Keyboard/mouse and gamepad bindings for every combat action.</returns>
     public static InputBinding[] CreateDefaults()
+    {
+        var bindings = new List<InputBinding>(CreateCombatDefaults());
+        bindings.AddRange(CreateWave3Defaults());
+        return bindings.ToArray();
+    }
+
+    private static InputBinding[] CreateCombatDefaults()
     {
         return new[]
         {
@@ -56,6 +65,33 @@ public static class CombatInputBindings
             InputBinding.Button(CombatInputAction.EncounterReset, 6),
             InputBinding.Key(CombatInputAction.WeaponNext, 66),
             InputBinding.Axis(CombatInputAction.WeaponNext, 5, 1.0f),
+        };
+    }
+
+    private static InputBinding[] CreateWave3Defaults()
+    {
+        return new[]
+        {
+            InputBinding.Key(CombatInputAction.Interact, 72),
+            InputBinding.Button(CombatInputAction.Interact, 15),
+            InputBinding.Key(CombatInputAction.Climb, 74),
+            InputBinding.Button(CombatInputAction.Climb, 16),
+            InputBinding.Key(CombatInputAction.Mantle, 75),
+            InputBinding.Button(CombatInputAction.Mantle, 17),
+            InputBinding.Key(CombatInputAction.Takedown, 76),
+            InputBinding.Button(CombatInputAction.Takedown, 18),
+            InputBinding.Key(CombatInputAction.ExtinguishMashal, 85),
+            InputBinding.Button(CombatInputAction.ExtinguishMashal, 19),
+            InputBinding.Key(CombatInputAction.ResetRoute, 73),
+            InputBinding.Button(CombatInputAction.ResetRoute, 20),
+            InputBinding.Key(CombatInputAction.RouteCheckpoint, 79),
+            InputBinding.Button(CombatInputAction.RouteCheckpoint, 21),
+            InputBinding.Key(CombatInputAction.RouteNext, 78),
+            InputBinding.Button(CombatInputAction.RouteNext, 22),
+            InputBinding.Key(CombatInputAction.ToggleMonsoon, 77),
+            InputBinding.Button(CombatInputAction.ToggleMonsoon, 23),
+            InputBinding.Key(CombatInputAction.ControlsReference, 89),
+            InputBinding.Button(CombatInputAction.ControlsReference, 24),
         };
     }
 }

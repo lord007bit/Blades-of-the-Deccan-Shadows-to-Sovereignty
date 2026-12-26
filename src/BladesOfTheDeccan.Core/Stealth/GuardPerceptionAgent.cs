@@ -198,6 +198,22 @@ public sealed class GuardPerceptionAgent
         _investigationRemaining = _investigationSeconds;
     }
 
+    /// <summary>Marks an acoustic or torch cue as suspicious without raising a full alarm.</summary>
+    /// <param name="origin">Investigated position in world metres.</param>
+    public void Investigate(Vector3 origin)
+    {
+        ValidateVector(origin, nameof(origin));
+        if (_state == GuardPerceptionState.Alerted)
+        {
+            return;
+        }
+
+        _state = GuardPerceptionState.Suspicious;
+        _exposure = MathF.Max(_exposure, _suspicionThreshold);
+        _lastKnownPosition = origin;
+        _investigationRemaining = _investigationSeconds;
+    }
+
     /// <summary>Resets perception to Unaware while retaining sight tuning.</summary>
     public void Reset()
     {

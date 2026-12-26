@@ -65,7 +65,11 @@ def _payload_directories(root: Path) -> list[Path]:
     )
 
 
-def verify_export_tree(export_dir: Path, unzipped_dir: Path) -> Path:
+def verify_export_tree(
+    export_dir: Path,
+    unzipped_dir: Path,
+    require_terrain3d: bool = False,
+) -> Path:
     """Verify the extracted tree and return its .NET payload directory."""
     if not export_dir.is_dir():
         raise ExportVerificationError(f"Export directory does not exist: {export_dir}")
@@ -81,6 +85,23 @@ def verify_export_tree(export_dir: Path, unzipped_dir: Path) -> Path:
         raise ExportVerificationError(
             "GDScript found in the unzipped Windows export: " + ", ".join(gd_files)
         )
+
+    if require_terrain3d:
+        names = {path.name for path in unzipped_dir.rglob("*") if path.is_file()}
+        pck_data = b"".join(
+            path.read_bytes()
+            for path in unzipped_dir.rglob("*.pck")
+            if path.is_file()
+        )
+        has_extension = "terrain.gdextension" in names or b"terrain.gdextension" in pck_data
+        has_windows_native = any(
+            name.endswith(".dll") and "terrain.windows.release.x86_64" in name
+            for name in names
+        ) or b"libterrain.windows.release.x86_64.dll" in pck_data
+        if not has_extension or not has_windows_native:
+            raise ExportVerificationError(
+                "Terrain3D GDExtension or Windows release native DLL was not packaged"
+            )
 
     expected_files = _relative_files(export_dir)
     actual_files = _relative_files(unzipped_dir)
@@ -136,7 +157,12 @@ def _check_archive_members(archive: zipfile.ZipFile) -> None:
             raise ExportVerificationError(f"Unsafe archive member: {member.filename}")
 
 
-def package_and_verify(export_dir: Path, archive: Path, unzipped_dir: Path) -> Path:
+def package_and_verify(
+    export_dir: Path,
+    archive: Path,
+    unzipped_dir: Path,
+    require_terrain3d: bool = False,
+) -> Path:
     """Zip the complete export, extract it, and verify the resulting tree."""
     export_dir = export_dir.resolve()
     archive = archive.resolve()
@@ -171,10 +197,15 @@ def package_and_verify(export_dir: Path, archive: Path, unzipped_dir: Path) -> P
         _check_archive_members(input_archive)
         input_archive.extractall(unzipped_dir)
 
-    return verify_export_tree(export_dir, unzipped_dir)
+    return verify_export_tree(export_dir, unzipped_dir, require_terrain3d)
 
 
-def extract_and_verify(export_dir: Path, archive: Path, unzipped_dir: Path) -> Path:
+def extract_and_verify(
+    export_dir: Path,
+    archive: Path,
+    unzipped_dir: Path,
+    require_terrain3d: bool = False,
+) -> Path:
     """Extract an existing archive and verify it without modifying the archive."""
     export_dir = export_dir.resolve()
     archive = archive.resolve()
@@ -191,7 +222,7 @@ def extract_and_verify(export_dir: Path, archive: Path, unzipped_dir: Path) -> P
     with zipfile.ZipFile(archive, "r") as input_archive:
         _check_archive_members(input_archive)
         input_archive.extractall(unzipped_dir)
-    return verify_export_tree(export_dir, unzipped_dir)
+    return verify_export_tree(export_dir, unzipped_dir, require_terrain3d)
 
 
 def main() -> int:
@@ -199,6 +230,11 @@ def main() -> int:
     parser.add_argument("--export-dir", type=Path, required=True)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--unzipped-dir", type=Path, required=True)
+    parser.add_argument(
+        "--require-terrain3d",
+        action="store_true",
+        help="Require the Terrain3D GDExtension and Windows release native DLL.",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--verify-only",
@@ -213,11 +249,25 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.extract_existing:
-            payload = extract_and_verify(args.export_dir, args.archive, args.unzipped_dir)
+            payload = extract_and_verify(
+                args.export_dir,
+                args.archive,
+                args.unzipped_dir,
+                args.require_terrain3d,
+            )
         elif args.verify_only:
-            payload = verify_export_tree(args.export_dir.resolve(), args.unzipped_dir.resolve())
+            payload = verify_export_tree(
+                args.export_dir.resolve(),
+                args.unzipped_dir.resolve(),
+                args.require_terrain3d,
+            )
         else:
-            payload = package_and_verify(args.export_dir, args.archive, args.unzipped_dir)
+            payload = package_and_verify(
+                args.export_dir,
+                args.archive,
+                args.unzipped_dir,
+                args.require_terrain3d,
+            )
     except (ExportVerificationError, OSError, zipfile.BadZipFile) as error:
         message = _workflow_command_text(f"ERROR: {error}")
         print(f"::error::{message}", file=sys.stderr)

@@ -71,6 +71,25 @@ public sealed class TraversalStateMachine
         return true;
     }
 
+    /// <summary>Starts a ledge mantle directly from the grounded state.</summary>
+    /// <param name="ledge">Ledge contract.</param>
+    /// <param name="position">Player position in world metres.</param>
+    /// <returns>True when the transition started.</returns>
+    public bool BeginGroundedMantle(LedgeContract ledge, Vector3 position)
+    {
+        if (State != VerticalTraversalState.Grounded)
+        {
+            return false;
+        }
+
+        ValidateDirection(ledge.Forward, nameof(ledge));
+        ValidateAnchor(ledge.Position, ledge.MaxReach, ledge.DurationSeconds, position);
+        State = VerticalTraversalState.LedgeMantle;
+        ActiveAnchorId = ledge.Id;
+        RemainingSeconds = ledge.DurationSeconds;
+        return true;
+    }
+
     /// <summary>Advances the nominal transition timer.</summary>
     /// <param name="deltaSeconds">Non-negative elapsed time.</param>
     /// <returns>The resulting state; completed transitions return to Grounded.</returns>

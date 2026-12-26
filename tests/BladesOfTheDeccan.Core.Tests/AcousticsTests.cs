@@ -14,6 +14,7 @@ public sealed class AcousticsTests
         Assert.Equal(AcousticEventKind.SwordClash, AcousticEvent.SwordClash(1, Vector3.Zero).Kind);
         Assert.Equal(AcousticEventKind.ToradarGunshot, AcousticEvent.ToradarGunshot(1, Vector3.Zero).Kind);
         Assert.Equal(AcousticEventKind.TutariHorn, AcousticEvent.TutariHorn(1, Vector3.Zero).Kind);
+        Assert.Equal(AcousticEventKind.TorchExtinguished, AcousticEvent.TorchExtinguished(1, Vector3.Zero).Kind);
 
         AcousticEvent heavy = AcousticEvent.Armor(2, Vector3.Zero, ArmorWeightClass.Heavy);
         AcousticEvent light = AcousticEvent.Armor(2, Vector3.Zero, ArmorWeightClass.Light);
@@ -57,6 +58,17 @@ public sealed class AcousticsTests
 
         grid.Clear();
         Assert.Equal(0, grid.Query(Vector3.Zero, 10.0f, output));
+    }
+
+    [Fact]
+    public void AcousticBusAcceptsTorchExtinguishedEvents()
+    {
+        var bus = new AcousticBus(rainAmbientNoise: 0.0f);
+        bus.Publish(AcousticEvent.TorchExtinguished(1000, Vector3.Zero));
+        var output = new AcousticEvent[1];
+
+        Assert.Equal(1, bus.Query(Vector3.Zero, 10.0f, output));
+        Assert.Equal(AcousticEventKind.TorchExtinguished, output[0].Kind);
     }
 
     [Fact]
