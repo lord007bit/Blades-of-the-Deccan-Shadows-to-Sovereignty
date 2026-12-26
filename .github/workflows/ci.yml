@@ -131,7 +131,7 @@ jobs:
 
           path = Path('/tmp/wave4a-godot-tests.log')
           lines = path.read_text(encoding='utf-8', errors='replace').splitlines() if path.is_file() else []
-          for line in lines[-60:]:
+          for line in lines[:100] + lines[-60:]:
               safe = line.replace('%', '%25').replace('\r', '%0D')
               print(f'::error::Godot test output: {safe}')
           PY
