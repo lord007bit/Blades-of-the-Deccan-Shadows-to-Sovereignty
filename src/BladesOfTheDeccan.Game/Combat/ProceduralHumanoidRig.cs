@@ -201,7 +201,8 @@ public partial class ProceduralHumanoidRig : Node3D
 
     private static Animation BuildIdleAnimation()
     {
-        var animation = new Animation { Length = 1.0f, LoopMode = Animation.LoopModeEnum.LoopLinear };
+        // Native LOOP_LINEAR = 1; generated enum identifiers vary between GodotSharp builds.
+        var animation = new Animation { Length = 1.0f, LoopMode = (Animation.LoopModeEnum)1 };
         AddRotationTrack(animation, "VisualPivot/RightArm:rotation", 0.0f, 0.10f);
         AddRotationTrack(animation, "VisualPivot/LeftArm:rotation", 0.0f, -0.10f);
         return animation;
@@ -209,7 +210,8 @@ public partial class ProceduralHumanoidRig : Node3D
 
     private Animation BuildSlashAnimation()
     {
-        var animation = new Animation { Length = 0.45f, LoopMode = Animation.LoopModeEnum.None };
+        // Native LOOP_NONE = 0.
+        var animation = new Animation { Length = 0.45f, LoopMode = (Animation.LoopModeEnum)0 };
         AddRotationTrack(animation, "VisualPivot/RightArm:rotation", -0.85f, 0.75f);
         AddRotationTrack(animation, "VisualPivot/LeftArm:rotation", 0.20f, -0.35f);
         if (_weaponMesh is not null)
