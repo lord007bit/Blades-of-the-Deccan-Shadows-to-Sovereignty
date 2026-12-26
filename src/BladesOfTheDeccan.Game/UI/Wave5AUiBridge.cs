@@ -332,7 +332,7 @@ public partial class Wave5AUiBridge : Node
             Font = _font,
             FontSize = 32,
             PixelSize = 0.003f,
-            Billboard = BaseMaterial3D.BillboardMode.Enabled,
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
             FixedSize = true,
             NoDepthTest = false,
             Modulate = new Color(1.0f, 0.82f, 0.35f),

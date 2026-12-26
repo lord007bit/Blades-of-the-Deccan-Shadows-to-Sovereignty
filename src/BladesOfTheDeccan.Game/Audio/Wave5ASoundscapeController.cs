@@ -341,10 +341,10 @@ public partial class Wave5ASoundscapeController : Node
         return new AudioStreamWav
         {
             Data = bytes,
-            Format = AudioStreamWav.Format.Format16Bits,
+            Format = AudioStreamWav.FormatEnum.Format16Bits,
             MixRate = sampleRate,
             Stereo = false,
-            LoopMode = AudioStreamWav.LoopMode.LoopForward,
+            LoopMode = AudioStreamWav.LoopModeEnum.LoopForward,
             LoopBegin = 0,
             LoopEnd = sampleCount,
         };
