@@ -42,7 +42,6 @@ This register records the license terms associated with manifest entries. Add th
 | Self-authored | `assets/blockout/wave3_fort_kit.glb` | Blender 4.5.0 bake in run `51904512746`; valid glTF 2.0, 119,480 bytes, seven modules with LODs and convex proxies. |
 | Self-authored | `assets/blockout/wave3_stealth_props.glb` | Blender 4.5.0 bake in run `51904676995`; valid glTF 2.0, 13,392 bytes, Wagh Nakh/mashal sockets. |
 
-
 ## Wave 5A Blender War Hub assets
 
 | License | Asset path | Triangles | Dimensions (m) | Bytes | SHA-256 | Provenance |
