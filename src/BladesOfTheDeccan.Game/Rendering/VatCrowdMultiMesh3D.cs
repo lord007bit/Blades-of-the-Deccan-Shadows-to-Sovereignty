@@ -132,7 +132,7 @@ public partial class VatCrowdMultiMesh3D : MultiMeshInstance3D
     {
         if (PoolSize < 1 || PoolSize > MaxPoolCapacity)
         {
-            throw new ArgumentOutOfRangeException(nameof(PoolSize), "VAT pool size must be between 1 and 256.");
+            throw new InvalidOperationException("VAT pool size must be between 1 and 256.");
         }
 
         _poolCapacity = PoolSize;
