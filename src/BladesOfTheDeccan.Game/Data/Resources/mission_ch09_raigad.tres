@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MissionManifest" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/MissionManifest.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "ch09_raigad"
+ChapterNumber = 9
+Era = "Era3"
+Title = "Raigad - Throne of Swarajya"
+IsLaunchChapter = false
+IsExpansionSlot = true

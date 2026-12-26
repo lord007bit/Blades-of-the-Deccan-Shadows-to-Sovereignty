@@ -1,0 +1,23 @@
+; Godot 4.8 .NET project. Gameplay scenes and data contracts are added by later waves.
+config_version=5
+
+[application]
+
+config/name="Blades of the Deccan"
+run/main_scene="res://Main.tscn"
+config/features=PackedStringArray("4.8", "C#", "Forward+")
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+
+[dotnet]
+
+project/assembly_name="BladesOfTheDeccan.Game"
+project/solution_directory="res://../.."
+
+[rendering]
+
+renderer/rendering_method="forward_plus"

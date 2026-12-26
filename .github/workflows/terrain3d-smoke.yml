@@ -1,0 +1,66 @@
+name: Terrain3D Godot 4.8 Smoke
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: ${{ matrix.platform }} Terrain3D 1.1.0 smoke
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+          - os: windows-latest
+            platform: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: global.json
+          use-dotnet: true
+          include-templates: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download and verify Terrain3D 1.1.0
+        shell: bash
+        run: python3 tools/download_terrain3d.py --output "$RUNNER_TEMP/terrain3d-release"
+      - name: Prepare isolated no-script smoke project
+        shell: bash
+        run: python3 tools/terrain3d_smoke.py prepare --release-root "$RUNNER_TEMP/terrain3d-release" --output "$RUNNER_TEMP/terrain3d-smoke"
+      - name: Verify Linux native library
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$RUNNER_TEMP/terrain3d-smoke/addons/terrain_3d/bin/libterrain.linux.debug.x86_64.so"
+          test -f "$RUNNER_TEMP/terrain3d-smoke/addons/terrain_3d/bin/libterrain.linux.release.x86_64.so"
+      - name: Import Terrain3D and run native scene headlessly
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/terrain3d-smoke" --editor --quit
+          godot --headless --path "$RUNNER_TEMP/terrain3d-smoke" res://Terrain3DSmoke.tscn --quit-after 10
+      - name: Export and verify Windows x64 smoke package
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $smoke = Join-Path $env:RUNNER_TEMP 'terrain3d-smoke'
+          $export = Join-Path $env:RUNNER_TEMP 'terrain3d-export'
+          New-Item -ItemType Directory -Force -Path $export | Out-Null
+          godot --headless --path $smoke --export-release 'Windows Desktop' (Join-Path $export 'Terrain3DSmoke.exe')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python3 tools/terrain3d_smoke.py verify --export-dir $export
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $export 'Terrain3DSmoke.exe') --headless --quit-after 10
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

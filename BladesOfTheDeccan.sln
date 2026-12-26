@@ -1,0 +1,37 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BladesOfTheDeccan.Core", "src/BladesOfTheDeccan.Core/BladesOfTheDeccan.Core.csproj", "{C0926EF4-2078-425B-A06D-2A1979632D9E}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BladesOfTheDeccan.Game", "src/BladesOfTheDeccan.Game/BladesOfTheDeccan.Game.csproj", "{B5BA3A5E-73E5-4772-99E2-5882126A7070}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "BladesOfTheDeccan.Core.Tests", "tests/BladesOfTheDeccan.Core.Tests/BladesOfTheDeccan.Core.Tests.csproj", "{26DC8425-12C3-4233-8AA9-270C7213B577}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+		ExportRelease|Any CPU = ExportRelease|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C0926EF4-2078-425B-A06D-2A1979632D9E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C0926EF4-2078-425B-A06D-2A1979632D9E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C0926EF4-2078-425B-A06D-2A1979632D9E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C0926EF4-2078-425B-A06D-2A1979632D9E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C0926EF4-2078-425B-A06D-2A1979632D9E}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
+		{C0926EF4-2078-425B-A06D-2A1979632D9E}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+		{B5BA3A5E-73E5-4772-99E2-5882126A7070}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B5BA3A5E-73E5-4772-99E2-5882126A7070}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B5BA3A5E-73E5-4772-99E2-5882126A7070}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B5BA3A5E-73E5-4772-99E2-5882126A7070}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B5BA3A5E-73E5-4772-99E2-5882126A7070}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
+		{B5BA3A5E-73E5-4772-99E2-5882126A7070}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+		{26DC8425-12C3-4233-8AA9-270C7213B577}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{26DC8425-12C3-4233-8AA9-270C7213B577}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{26DC8425-12C3-4233-8AA9-270C7213B577}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{26DC8425-12C3-4233-8AA9-270C7213B577}.Release|Any CPU.Build.0 = Release|Any CPU
+		{26DC8425-12C3-4233-8AA9-270C7213B577}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
+		{26DC8425-12C3-4233-8AA9-270C7213B577}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+	EndGlobalSection
+EndGlobal

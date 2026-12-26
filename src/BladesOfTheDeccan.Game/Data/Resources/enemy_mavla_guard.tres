@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="EnemyArchetype" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/EnemyArchetype.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "mavla_guard"
+DisplayName = "Mavla Guard"
+MaxHealth = 100.0
+Damage = 12.0
+DetectionRadiusMeters = 18.0
+HearingRadiusMeters = 10.0
+Aggression = 1.0

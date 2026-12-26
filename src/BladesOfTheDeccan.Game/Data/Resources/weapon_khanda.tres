@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/WeaponData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "khanda"
+DisplayName = "Khanda"
+Damage = 36.0
+ReachMeters = 1.0
+WindupSeconds = 0.32
+ActiveSeconds = 0.14
+RecoverySeconds = 0.42
+PostureDamage = 15.0
+BlockStability = 1.0
+ParryWindowSeconds = 0.14
+MomentumDamageScale = 1.25
+MomentumPostureScale = 1.3

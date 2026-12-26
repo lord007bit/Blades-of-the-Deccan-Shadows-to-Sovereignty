@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MissionManifest" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/MissionManifest.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "ch01_torna_rajgad"
+ChapterNumber = 1
+Era = "Era1"
+Title = "Torna & Rajgad"
+IsLaunchChapter = true
+IsExpansionSlot = false

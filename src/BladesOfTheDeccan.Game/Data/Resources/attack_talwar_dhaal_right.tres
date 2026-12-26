@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AttackMoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/AttackMoveData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "talwar_dhaal_right"
+Direction = "Right"
+DamageMultiplier = 1.0
+PostureMultiplier = 1.0
+IsParryable = true
+IsBlockable = true
+WindupSeconds = 0.2
+ActiveSeconds = 0.12
+RecoverySeconds = 0.3
+HitstopSeconds = 0.08
+IsBlock = false

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- CS1591 is enabled only for Core public APIs. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <RootNamespace>BladesOfTheDeccan.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

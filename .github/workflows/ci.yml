@@ -1,0 +1,118 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  policy:
+    name: Documentation and asset policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate docs, manifest, sizes, Git policy, and disk
+        run: python3 tools/validate_docs_and_manifest.py --repo-root .
+
+  build-and-test:
+    name: .NET 10 and Godot 4.8 CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: global.json
+          use-dotnet: true
+          include-templates: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Show pinned tool versions
+        run: |
+          dotnet --version
+          godot --version
+      - name: Restore solution
+        run: dotnet restore BladesOfTheDeccan.sln
+      - name: Stage canonical runtime assets
+        run: python3 tools/sync_game_assets.py --repo-root .
+      - name: Validate Wave 2B Blender assets
+        run: python3 tools/validate_wave2_assets.py --repo-root .
+      - name: Validate Wave 3A Blender assets
+        run: python3 tools/validate_wave3_assets.py --repo-root .
+      - name: Inspect GodotSharp 4.8 physics metadata
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          xml=$(find "$HOME/.nuget/packages/godotsharp/4.8.0" -type f -name 'GodotSharp.xml' -print -quit 2>/dev/null || true)
+          if [ -z "$xml" ]; then
+            echo "::error::GodotSharp 4.8.0 XML was not found in the restored NuGet packages" >&2
+            find "$HOME/.nuget/packages" -maxdepth 4 -iname '*godot*' -print | head -80 >&2
+            exit 1
+          fi
+          echo "GodotSharp XML: $xml"
+          python3 - "$xml" > artifacts/godotsharp-physics-signatures.txt <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          methods = (
+              "IntersectRayInto",
+              "IntersectPointInto",
+              "IntersectShapeInto",
+              "CastMotionInto",
+              "CollideShapeInto",
+              "GetRestInfoInto",
+          )
+          prefixes = {
+              method: f"M:Godot.PhysicsDirectSpaceState3D.{method}("
+              for method in methods
+          }
+          found = {method: [] for method in methods}
+          for member in ET.parse(sys.argv[1]).getroot().iter("member"):
+              name = member.attrib.get("name", "")
+              for method, prefix in prefixes.items():
+                  if name.startswith(prefix):
+                      found[method].append(name)
+          missing = [method for method in methods if not found[method]]
+          if missing:
+              print(f"Missing GodotSharp 4.8 physics signatures: {missing}", file=sys.stderr)
+              raise SystemExit(1)
+          for method in methods:
+              for name in sorted(found[method]):
+                  print(name)
+          PY
+          cat artifacts/godotsharp-physics-signatures.txt
+      - name: Verify formatting
+        run: dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
+      - name: Build Release with warnings as errors
+        run: dotnet build BladesOfTheDeccan.sln -c Release --no-restore
+      - name: Run Core xUnit tests
+        shell: bash
+        run: |
+          status=0
+          dotnet test tests/BladesOfTheDeccan.Core.Tests/BladesOfTheDeccan.Core.Tests.csproj -c Release --no-build --no-restore --results-directory artifacts/test-results --logger 'trx;LogFileName=core-tests.trx' || status=$?
+          python3 tools/emit_test_failures.py artifacts/test-results/core-tests.trx
+          exit "$status"
+      - name: Build Godot Debug test assembly
+        run: dotnet build src/BladesOfTheDeccan.Game/BladesOfTheDeccan.Game.csproj -c Debug --no-restore
+      - name: Import Godot project
+        run: godot --headless --path src/BladesOfTheDeccan.Game --editor --quit
+      - name: Compile monsoon shaders headlessly
+        run: godot --headless --path src/BladesOfTheDeccan.Game res://test/ShaderCompileProbe.tscn --quit-after 10
+      - name: Run SceneTree and orphan-node smoke tests
+        run: godot --headless --path src/BladesOfTheDeccan.Game --run-tests --quit-on-finish
+      - name: Recheck repository policy
+        run: python3 tools/validate_docs_and_manifest.py --repo-root .

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/WeaponData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "talwar_dhaal"
+DisplayName = "Maratha Talwar + Dhaal"
+Damage = 24.0
+ReachMeters = 0.85
+WindupSeconds = 0.2
+ActiveSeconds = 0.1
+RecoverySeconds = 0.3
+PostureDamage = 8.0
+BlockStability = 1.25
+ParryWindowSeconds = 0.2
+MomentumDamageScale = 1.0
+MomentumPostureScale = 1.0

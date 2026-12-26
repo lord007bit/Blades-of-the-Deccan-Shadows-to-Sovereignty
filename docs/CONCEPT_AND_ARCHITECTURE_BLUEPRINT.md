@@ -22,8 +22,8 @@ Development prioritizes building an **exceptionally solid, modular, data-driven 
 2. **Hexagonal (Ports & Adapters) Clean Architecture:** All deterministic gameplay rules, combat math, stealth suspicion models, spatial grids, squad tactics, mounted state interfaces, and save serialization live in `BladesOfTheDeccan.Core` with **zero dependency on `GodotSharp`**. Godot 4.8 serves strictly as the presentation, physics-query, animation, cinematic, and audio host (`BladesOfTheDeccan.Game`).
 3. **Practical Zero-Warning Compiler Firewall:** `Nullable` enabled, `TreatWarningsAsErrors=true`, `.NET` built-in analyzers + `Meziantou.Analyzer`, and mandatory XML documentation (`CS1591`) on `BladesOfTheDeccan.Core` public APIs. Never weaken compiler rules or add `#pragma warning disable` to force a green build.
 4. **Zero Runtime AI Dependencies:** All enemy duelists, stealth guards, *Mavla* squad formations, and battlefield crowds run 100% deterministic, offline C# algorithms.
-5. **Public-Repo Plain-Git Policy (Zero GitHub LFS):** The repository is **public** and uses standard Git with **zero GitHub LFS**. Only **CC0 / MIT / Apache 2.0 / self-authored** lean runtime assets (≤ 10 MB per file, 2 GB total repo ceiling) may be committed. Non-redistributable files (e.g., Adobe Mixamo raw FBX, commercial packs) and heavy authoring sources (`.blend`, `.psd`, uncompressed `.wav`) stay strictly git-ignored under `incoming/` or external backup storage.
-6. **Cloud Workspace Storage Discipline (15–17 GB Cap) & Per-Wave Release Builds:** Development runs in a cloud Linux container (15–17 GB total disk cap; Section 6.2). Godot export templates are **not** installed inside the cloud dev container; instead, **GitHub Actions** automatically compiles and attaches a downloadable **Windows Release `.zip`** at the end of *every* Wave for human playtesting on the reference GTX 1650 PC.
+5. **Public-Repo Plain-Git Asset Policy (Zero GitHub LFS):** The repository uses standard Git with **zero GitHub LFS**. Lean runtime assets default to ≤ 10 MB per file within a 2 GB total repo ceiling; `assets/baked/**/*.exr` is allowed up to **32 MB per file** (20 MB target). Tier 1 autonomous fetches are CC0/permissive only. Human-approved Mixamo merged `.glb` animation libraries and commercial-license runtime assets are permitted under `assets/` by the Wave 1A override, with source/license/approval logged. Raw Mixamo/commercial inputs and heavy authoring sources (`.blend`, raw `.fbx`, `.psd`, uncompressed `.wav`) stay strictly git-ignored under `incoming/` or external backup storage.
+6. **Cloud Workspace Roles & Per-Wave Release Builds:** The authoring container is used for source editing, Python validation, and CI submission; its observed Wave 1A disk probe was 21 GB total with about 20 GB free. Godot export templates, compilation, tests, Windows exports, Tier 1 fetches, and Tier 2 Blender bakes run on **GitHub Actions**. A downloadable **Windows Release `.zip`** is produced at the end of *every completed* Wave for human playtesting on the reference GTX 1650 PC.
 
 ### 1.2 Authorized Language Boundaries
 
@@ -133,7 +133,7 @@ Splitting pure simulation away from Godot Node scripts enables sub-second `dotne
 | **`src/BladesOfTheDeccan.Core`** | `Microsoft.NET.Sdk` (`net10.0`) | **Zero `GodotSharp`**. Pure BCL + `System.Numerics`. | 4-directional combat & posture math, weapon frame-data state machine, `IMountController` contracts, stealth suspicion & acoustic propagation, 3D spatial hash grid, 4-command squad AI, campaign/hub progression, versioned JSON save models. |
 | **`src/BladesOfTheDeccan.Game`** | `Godot.NET.Sdk` (4.8.0 via `global.json`, `net10.0`) | `BladesOfTheDeccan.Core`, `GodotSharp` 4.8.0 | All Godot Node/Resource scripts: `CharacterBody3D` controllers, `AnimationTree` + `IKModifier3D`, `Trail3D`, non-allocating physics bridges, `VatCrowdMultiMesh3D`, `Terrain3D` C# bridge, `CinematicDirector`, War Hub UI, `F3` telemetry overlay, audio manager. |
 | **`tests/BladesOfTheDeccan.Core.Tests`** | `Microsoft.NET.Sdk` (`net10.0`) | `Core`, `xUnit` | Sub-second unit and property tests covering directional combat, parry/posture windows, difficulty presets, stealth suspicion, squad orders, spatial queries, and save migration. |
-| **`src/BladesOfTheDeccan.Game/test/`** *(folder inside Game, not a 4th project)* | Compiled into `Game` in Debug/Test builds; excluded from Release | `Chickensoft.GoDotTest` (v2.0.49+) | Headless SceneTree integration tests, simulated input, signal disconnect audits, and **orphan node leak detection**. *(Alternative: `gdUnit4.api` 5.1.0-rc7+, which carries the `CS0117` fix; smoke-test and lock choice at M0.)* |
+| **`src/BladesOfTheDeccan.Game/test/`** *(folder inside Game, not a 4th project)* | Compiled into `Game` in Debug/Test builds; excluded from Release | `Chickensoft.GoDotTest` 2.0.54 | Headless SceneTree integration tests, simulated input, signal disconnect audits, and **orphan node leak detection**. *(Fallback only after a reported CI failure: `gdUnit4Net` 5.1.0-rc7+, which carries the `CS0117` fix.)* |
 
 ### 3.2 Core Engine Stack Decisions
 
@@ -191,13 +191,14 @@ To sustain 100–250+ simultaneous combatants at 60 FPS on the reference GTX 165
 
 ## 4. Three-Tier Hybrid Asset Pipeline (Public-Repo Compliant)
 
-* **Tier 1 — Autonomous CC0 Fetching (Offline Python CLI / MCP):**
-  * Basalt rock, mud, foliage, wood, and skybox HDRIs fetched via Poly Haven, ambientCG, or `sozai-search-mcp` (strictly **CC0 / `redistributable_only`**, capped at 1K–2K). Auto-logged in `docs/assets/ASSET_MANIFEST.md` and `docs/assets/LICENSES.md`.
-* **Tier 2 — Headless Procedural Authoring (Blender 4.5 LTS `bpy`, Ymir/TopoTopo, Material Maker):**
-  * Modular 2 m-grid Sahyadri basalt fort kits (*Gomukhi Mahadarwaja*, bastions, crenellations, cave/tunnel kits), historical weapons, eroded Sahyadri heightmaps (16-bit PNG/R16 + wetness masks), and VAT crowd bakes. Headless QA verifies triangle budgets, texel density (512 px/m), and `.glb` size (≤ 10 MB).
-* **Tier 3 — Curated Hero, Animation & Regional Audio Assets (Public-Repo Firewall):**
-  * **Committed to Public Git:** Only **CC0 / MIT / Apache 2.0 / self-authored** humanoid rigs, open-license animation libraries (e.g., CC0/Mesh2Motion/vid2anim-authored actions), and self-recorded or CC0 Maharashtrian war-instrument stems (*Tutari*, *Nagada*, *Dhol-Tasha*, *Shankha*) compressed to `.ogg`.
-  * **Strictly Git-Ignored (`incoming/`):** Any non-redistributable third-party packs (such as Adobe Mixamo raw FBX or future commercial horse+rider packs) must never be committed to the public repository. CI (`tools/validate_docs_and_manifest.py`) verifies license provenance for every committed asset.
+* **Tier 1 — Autonomous Permissive Fetching (manual GitHub Actions workflow):**
+  * Basalt rock, mud, foliage, wood, and skybox HDRIs are fetched via Poly Haven, ambientCG, or `sozai-search-mcp` with strict **CC0 / `redistributable_only`** filters, capped at 1K–2K. The OFL **Noto Sans Devanagari Regular** font is also Tier 1 and is fetched from the versioned `notofonts/devanagari` release. Outputs are auto-logged in `docs/assets/ASSET_MANIFEST.md` and `docs/assets/LICENSES.md`.
+* **Tier 2 — Headless Procedural Authoring (manual GitHub Actions Blender 4.5 LTS job):**
+  * The runner downloads and verifies Blender 4.5 LTS before executing `bpy` recipes for modular 2 m-grid Sahyadri basalt fort kits (*Gomukhi Mahadarwaja*, bastions, crenellations, cave/tunnel kits), historical weapons, eroded Sahyadri heightmaps (16-bit PNG/R16 + wetness masks), and VAT crowd bakes. Headless QA verifies triangle budgets, texel density (512 px/m), and lean output sizes. Weapon sockets are agent-owned Tier 2 work.
+* **Tier 3 — Curated Hero, Animation & Regional Audio Assets (Override Applied):**
+  * **Permitted committed runtime exports:** CC0/MIT/Apache-2.0/self-authored assets, plus **human-approved Mixamo merged `.glb` animation libraries and commercial-license runtime assets** under `assets/`. Every entry requires source, license, and explicit human-approval metadata in the manifest/license registers. Raw Mixamo/commercial inputs remain strictly git-ignored under `incoming/`.
+  * **Wave timing:** Mavla base rigs/combat clips and boss/commander rigs use clean procedural/blockout placeholders through Waves 2–4 and become hard blockers before Wave 5B/6A. A headless Blender merge helper (`tools/merge_mixamo_to_glb.py`) will be added when raw Mixamo clips are supplied. Maharashtrian war-instrument stems (*Tutari*, *Nagada*, *Dhol-Tasha*, *Shankha*) remain human-curated or self-authored `.ogg` assets.
+  * `tools/validate_docs_and_manifest.py` enforces provenance, the 10 MB default, the 32 MB baked-EXR exception, and disk/repo caps. It does **not** hard-fail CI solely for human-approved Mixamo/commercial runtime tags.
 
 ---
 
@@ -238,7 +239,7 @@ To sustain 100–250+ simultaneous combatants at 60 FPS on the reference GTX 165
 
   <ItemGroup>
     <!-- Single curated analyzer pack to prevent colliding Godot [Export] false positives -->
-    <PackageReference Include="Meziantou.Analyzer" Version="PIN_LATEST_NET10_COMPATIBLE" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
+    <PackageReference Include="Meziantou.Analyzer" Version="3.0.362" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers" />
   </ItemGroup>
 </Project>
 ```
@@ -275,26 +276,28 @@ generated_code = true
 
 ### 6.1 Plain-Git Asset Policy (Zero GitHub LFS, Public Repo)
 
-* **Tracked in Standard Git (≤ 10 MB per file, 2 GB total repo cap):** All code (`.cs`, `.csproj`, `.gdshader`, `.py`), Godot text scenes/resources (`.tscn`, `.tres`, `.import`, `.uid`), documentation (`docs/**/*.md`), **redistributable lean runtime binary assets** (`.glb`, 1K–2K `.png`/`.webp`, `.ogg`), and **runtime bake outputs** under `assets/baked/` (`.lmbake`, lightmap `.exr`, VAT offset `.exr`).
+* **Tracked in Standard Git (≤ 10 MB default per file, 2 GB total repo cap):** All code (`.cs`, `.csproj`, `.gdshader`, `.py`), Godot text scenes/resources (`.tscn`, `.tres`, `.import`, `.uid`), documentation (`docs/**/*.md`), lean runtime binary assets (`.glb`, 1K–2K `.png`/`.webp`, `.ogg`, and human-approved runtime exports under the override), and **runtime bake outputs** under `assets/baked/` (`.lmbake`, lightmap `.exr`, VAT offset `.exr`). Baked `assets/baked/**/*.exr` files may be up to **32 MB each** (20 MB target); all other tracked files retain the 10 MB cap.
 * **Excluded via `.gitignore` (Never Committed):** `.godot/`, `.hotswap/`, `bin/`, `obj/`, `TestResults/`, `*.user`, `incoming/`, `assets/raw_mixamo/`, `assets/source_blend/` (`*.blend`, `*.blend1`, `*.psd`, `*.tif`, uncompressed `*.wav`), and `*.exr` **except** under `assets/baked/` (`*.exr` followed by `!assets/baked/**/*.exr`).
 * **External Source Backup (Mandatory):** Back up `.blend`, `.psd`, and raw mocap sources externally before deleting local copies.
 
-### 6.2 Cloud Workspace Disk Budget (15–17 GB Total)
+### 6.2 Cloud Workspace Disk Budget and Role Split
+
+The Wave 1A probe observed **21 GB total / about 20 GB free** in the authoring container, so the earlier 15–17 GB estimate is not a current hard limit. The container remains authoring + Python validation + CI submission only; it does not install .NET/Godot/Blender or export templates. GitHub Actions runners perform restore, builds, tests, Windows exports, Tier 1 fetches, and Tier 2 Blender bakes. The Windows GTX 1650 PC is used only for per-Wave playtesting and Wave 6 GPU LightmapGI bakes.
 
 | Storage Consumer | Target Footprint | Hygiene Rule |
 | :--- | :--- | :--- |
-| **OS + .NET 10 SDK + Godot 4.8 .NET (No Templates) + Blender 4.5 LTS CLI** | ~4.5–5.5 GB | Headless Linux binaries only; **never** install Godot export templates in the cloud container (handled by GitHub Actions). |
-| **Git Repo + Working Tree + `.godot/` Import Cache** | ~1.5–3.0 GB | 1K–2K runtime textures, `.ogg` audio, 2 GB plain-Git repo cap. |
-| **NuGet, Python/pip & Build Artifacts (`bin/`/`obj/`)** | ~1.5–2.5 GB | Prune caches (`dotnet nuget locals temp --clear`, `pip cache purge`) and clean stale `bin/`/`obj/` between Waves. |
-| **Free Headroom (Builds, Temp Bakes)** | **≥ 4.5–6.0 GB** | CI/scripts warn or fail if free disk drops below **4 GB**. |
+| **CI toolchains and export templates** | Runner-local; not committed | Keep templates off the authoring container and prune runner caches between Waves. |
+| **Git Repo + Working Tree + `.godot/` Import Cache** | ≤ 2 GB tracked repo; 1K–2K runtime textures | Enforce plain-Git caps and clean stale `bin/`/`obj/` between Waves. |
+| **NuGet, Python/pip & Build Artifacts** | Runner-local | Prune caches and clean stale build outputs between Waves. |
+| **Free Headroom (Builds, Temp Bakes)** | **≥ 4.5–6.0 GB** | Validator warns below 6 GB and fails below the configured 4 GB minimum. |
 
 ### 6.3 Automated Per-Wave Windows Release Builds (GitHub Actions)
 
-At the completion of **every Wave (Waves 1–7)**, GitHub Actions runs a dedicated Release workflow (`.github/workflows/release-windows.yml`) that:
+At the completion of **every Wave (Waves 1–7)**, the manually dispatched Release workflow (`.github/workflows/release-windows.yml`, wave input) runs on GitHub Actions so Wave 1A cannot emit a premature playtest build. It:
 1. Checks out the repo without LFS (`actions/checkout@v4`).
-2. Installs Godot 4.8 .NET **with Windows export templates** on the GitHub-hosted runner (zero disk cost to the cloud dev container).
-3. Runs `dotnet format --verify-no-changes`, `dotnet build -c Release`, `xUnit`, SceneTree/orphan-node tests, and `tools/validate_docs_and_manifest.py` (enforcing ≤ 10 MB files and public-repo license compliance).
-4. Exports a ready-to-play **Windows x64 Release `.zip`** (`BladesOfTheDeccan-WaveX-win64.zip`) and uploads it as a GitHub Actions Artifact / Pre-Release tag for immediate human playtesting on the Windows + GTX 1650 PC.
+2. Installs Godot 4.8 .NET **with export templates** on the GitHub-hosted runner (zero disk cost to the cloud dev container).
+3. Runs `dotnet format --verify-no-changes`, `dotnet build -c Release`, `xUnit`, SceneTree/orphan-node tests, and `tools/validate_docs_and_manifest.py` (enforcing size caps, provenance, and disk headroom; baked EXR exception per ADR-0003).
+4. Exports a ready-to-play **Windows x64 Release `.zip`** (`BladesOfTheDeccan-WaveX-win64.zip`), asserts zero `.gd` files in the archive, and uploads it as a GitHub Actions Artifact for immediate human playtesting on the Windows + GTX 1650 PC.
 
 ---
 
@@ -305,7 +308,7 @@ Waves 1–5 lock down the **entire reusable engine, combat, stealth, squad, batt
 | Wave | Focus & Deliverable | Asset Tier Focus | Hard Exit Gate & Per-Wave Windows Release |
 | :--- | :--- | :--- | :--- |
 | **Wave 1: Foundation & Guardrails** | Repo bootstrap, `docs/` hierarchy + ADRs `0001–0005`, `AGENTS.md`, 3-project `.sln`, `global.json`, `Directory.Build.props`, `.editorconfig`, `.tres` data contracts, `F3` telemetry overlay, plain-Git CI + per-Wave Windows Release workflow. | **Tier 1:** First CC0 basalt/sky/terrain pull (1K–2K). | Green zero-warning CI (no LFS), passing `xUnit` + SceneTree smoke test, verified Godot 4.8 C# physics signatures, verified headless Blender 4.5 LTS `.glb` export, **Wave 1 Windows Release `.zip`**. |
-| **Wave 2: Hybrid Combat, Input & Camera Core** | Responsive 3rd-person camera (Mouse+KB + remappable Gamepad), 4-directional attacks/blocks + Streamlined Guard toggle, gold/red telegraphs, posture break, hitstop, *Talwar+Dhaal*, *Dandpatta*, *Firangi*, *Khanda*, `IMountController` interfaces, `AnimationTree` + `IKModifier3D`, `Trail3D`, Sparring Courtyard greybox (1v1 & 1v3). | **Tier 2:** Headless Blender weapons & courtyard blockout. **Tier 3:** CC0/open humanoid rig & base combat clips. | High `xUnit` coverage on `Core` combat state machine; 0 B/frame `_PhysicsProcess` GC allocs; responsive 60 FPS dueling on GTX 1650; **Wave 2 Windows Release `.zip`**. |
+| **Wave 2: Hybrid Combat, Input & Camera Core** | Responsive 3rd-person camera (Mouse+KB + remappable Gamepad), 4-directional attacks/blocks + Streamlined Guard toggle, gold/red telegraphs, posture break, hitstop, *Talwar+Dhaal*, *Dandpatta*, *Firangi*, *Khanda*, `IMountController` interfaces, `AnimationTree` + `IKModifier3D`, `Trail3D`, Sparring Courtyard greybox (1v1 & 1v3). | **Tier 2:** Headless Blender weapons & courtyard blockout; procedural/blockout humanoid rig and combat clips through Wave 4. **Tier 3 human inputs are not Wave 2 blockers.** | High `xUnit` coverage on `Core` combat state machine; 0 B/frame `_PhysicsProcess` GC allocs; responsive 60 FPS dueling on GTX 1650; **Wave 2 Windows Release `.zip`**. |
 | **Wave 3: Vertical Stealth, Fort Grammar & Caves** | Analytical `LightRegistry` (zero GPU readback), 3-stage guard perception, `AcousticBus`, rope/cliff climbing, *mashal* extinguishing, *Wagh Nakh* takedowns, modular 2 m-grid Sahyadri fort + Terrain3D hole → basalt cave kit, wet-stone shaders. | **Tier 1:** Night/monsoon HDRIs & stone PBR. **Tier 2:** Modular Sahyadri fort/cave kit (*Gomukhi*, *Chor Darwaja*, *Toffkhaana*). | Stealth tests pass in CI; headless shader compile passes; ≥ 2 stealth + 1 assault routes verified; **Wave 3 Windows Release `.zip`**. |
 | **Wave 4: Squad Tactics & 100+ Soldier Battlefield** | 4 instant *Mavla* squad commands (*Hold Chokepoint*, *Flank/Ambush*, *Volley*, *Shadow Stealth*), concentric Tier A (cap 20) / Tier B (`WorkerThreadPool` + Pure C# `VatCrowdMultiMesh3D`) / Tier C pooling, 120+ fighter siege stress arena. | **Tier 2:** Blender 4.5 LTS VAT bakes (1.5k–3k tris, 4 archetypes) + saffron banner vertex shader. | **Locked ≥ 60 FPS & ≤ 3.0 GB VRAM** on GTX 1650 in Windows Release export with 120+ fighters; zero orphan nodes on teardown; **Wave 4 Windows Release `.zip`**. |
 | **Wave 5: Evolving War Hub, Cinematics & Soundscape** | Playable **Rajgad 3D War Camp Hub** (War Table, Armory, Barracks, Sparring Courtyard), `CinematicDirector` (camera rails, DOF, letterbox, subtitles, diegetic squad barks, Codex), `AudioStreamInteractive` (*Tutari*, *Nagada*, *Shankha*), versioned JSON save/load, 3 difficulty presets. | **Tier 2:** War Hub stations & props. **Tier 3:** Open/self-authored *Tutari*, *Nagada*, *Shankha* `.ogg` stems. | Complete Menu → Hub → Mission → Debrief/Medals → Hub loop; zero GDScript in `res://`; **Wave 5 Windows Release `.zip`**. |

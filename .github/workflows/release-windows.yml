@@ -1,0 +1,156 @@
+name: Windows Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      wave:
+        description: Completed wave number (run only after its playtest stop-gate is ready)
+        required: true
+        type: choice
+        options: ['1', '2', '3', '4', '5', '6', '7']
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_NOLOGO: true
+
+jobs:
+  export-windows:
+    name: Export Wave ${{ inputs.wave }} Windows x64 Release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: global.json
+          use-dotnet: true
+          include-templates: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore and validate
+        run: |
+          dotnet restore BladesOfTheDeccan.sln
+          python tools/validate_docs_and_manifest.py --repo-root .
+      - name: Stage canonical runtime assets
+        run: python tools/sync_game_assets.py --repo-root .
+      - name: Verify formatting
+        run: dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
+      - name: Build Release with warnings as errors
+        run: dotnet build BladesOfTheDeccan.sln -c Release --no-restore
+      - name: Run Core xUnit tests
+        run: dotnet test tests/BladesOfTheDeccan.Core.Tests/BladesOfTheDeccan.Core.Tests.csproj -c Release --no-build --no-restore
+      - name: Build Godot Debug smoke assembly
+        run: dotnet build src/BladesOfTheDeccan.Game/BladesOfTheDeccan.Game.csproj -c Debug --no-restore
+      - name: Import Godot project
+        run: godot --headless --path src/BladesOfTheDeccan.Game --editor --quit
+      - name: Run SceneTree smoke tests
+        run: godot --headless --path src/BladesOfTheDeccan.Game --run-tests --quit-on-finish
+      - name: Build ExportRelease assembly before Godot export
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet build src/BladesOfTheDeccan.Game/BladesOfTheDeccan.Game.csproj -c ExportRelease --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Export complete Windows folder
+        shell: pwsh
+        env:
+          WAVE: ${{ inputs.wave }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE ("artifacts/wave-" + $env:WAVE)
+          if (Test-Path $releaseDir) { Remove-Item -Recurse -Force $releaseDir }
+          New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
+          $executable = Join-Path $releaseDir ("BladesOfTheDeccan-Wave" + $env:WAVE + "-win64.exe")
+          $exportLog = Join-Path $env:GITHUB_WORKSPACE ("artifacts/godot-export-wave-" + $env:WAVE + ".log")
+          $exportErrorLog = $exportLog + ".errors"
+          $godot = Get-Command godot
+          $arguments = @(
+            '--headless'
+            '--path'
+            '"src/BladesOfTheDeccan.Game"'
+            '--export-release'
+            '"Windows Desktop"'
+            '"' + $executable + '"'
+          )
+          $processParameters = @{
+            FilePath = $godot.Source
+            ArgumentList = $arguments
+            Wait = $true
+            PassThru = $true
+            NoNewWindow = $true
+            RedirectStandardOutput = $exportLog
+            RedirectStandardError = $exportErrorLog
+          }
+          $process = Start-Process @processParameters
+          Get-Content -Path $exportLog, $exportErrorLog -ErrorAction SilentlyContinue
+          if ($process.ExitCode -ne 0) { exit $process.ExitCode }
+          $exportText = ''
+          foreach ($logPath in @($exportLog, $exportErrorLog)) {
+            if (Test-Path $logPath) { $exportText += [System.IO.File]::ReadAllText($logPath) }
+          }
+          if ($exportText -match '(?m)^\s*(ERROR|SCRIPT ERROR):') {
+            Write-Output "::error::ERROR: Godot export reported an error; inspect $exportLog and $exportErrorLog"
+            exit 1
+          }
+          $exportEntries = @(Get-ChildItem -Path $releaseDir -Force)
+          if ($exportEntries.Count -eq 0) {
+            Write-Output "::error::ERROR: Godot export produced no files in $releaseDir"
+            exit 1
+          }
+          if (-not (Test-Path $executable -PathType Leaf)) {
+            Write-Output "::error::ERROR: Godot export did not create $executable"
+            exit 1
+          }
+          if (@(Get-ChildItem -Path $releaseDir -File -Filter '*.pck').Count -eq 0) {
+            Write-Output "::error::ERROR: Godot export did not create a root PCK in $releaseDir"
+            exit 1
+          }
+          $payloadDirectories = @(Get-ChildItem -Path $releaseDir -Directory -Force | Where-Object { $_.Name -like 'data_*_windows_x86_64' })
+          if ($payloadDirectories.Count -ne 1) {
+            Write-Output "::error::ERROR: Expected one data_*_windows_x86_64 payload directory; found $($payloadDirectories.Count)"
+            exit 1
+          }
+      - name: Recursively package and verify managed/runtime payload
+        shell: pwsh
+        env:
+          WAVE: ${{ inputs.wave }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE ("artifacts/wave-" + $env:WAVE)
+          $unzippedDir = Join-Path $env:GITHUB_WORKSPACE ("artifacts/wave-" + $env:WAVE + "-unzipped")
+          $archive = Join-Path $env:GITHUB_WORKSPACE ("artifacts/BladesOfTheDeccan-Wave" + $env:WAVE + "-win64.zip")
+          python tools/package_windows_export.py --export-dir $releaseDir --archive $archive --unzipped-dir $unzippedDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BladesOfTheDeccan-Wave${{ inputs.wave }}-win64
+          path: artifacts/BladesOfTheDeccan-Wave${{ inputs.wave }}-win64.zip
+          if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        with:
+          name: BladesOfTheDeccan-Wave${{ inputs.wave }}-win64
+          path: artifacts/downloaded-wave-${{ inputs.wave }}
+      - name: Verify downloaded Windows artifact
+        shell: pwsh
+        env:
+          WAVE: ${{ inputs.wave }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $downloadRoot = Join-Path $env:GITHUB_WORKSPACE ("artifacts/downloaded-wave-" + $env:WAVE)
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE ("artifacts/wave-" + $env:WAVE)
+          $unzippedDir = Join-Path $env:GITHUB_WORKSPACE ("artifacts/downloaded-wave-" + $env:WAVE + "-unzipped")
+          $archiveName = "BladesOfTheDeccan-Wave" + $env:WAVE + "-win64.zip"
+          $archives = @(Get-ChildItem -Path $downloadRoot -Recurse -File -Filter $archiveName)
+          if ($archives.Count -ne 1) {
+            Write-Output "::error::ERROR: Expected one downloaded $archiveName; found $($archives.Count)"
+            exit 1
+          }
+          $downloadedArchive = $archives[0].FullName
+          python tools/package_windows_export.py --export-dir $releaseDir --archive $downloadedArchive --unzipped-dir $unzippedDir --extract-existing
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

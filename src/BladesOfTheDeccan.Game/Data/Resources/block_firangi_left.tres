@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AttackMoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/AttackMoveData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "firangi_left_guard"
+Direction = "Left"
+DamageMultiplier = 0.0
+PostureMultiplier = 0.0
+IsParryable = false
+IsBlockable = true
+WindupSeconds = 0.0
+ActiveSeconds = 0.0
+RecoverySeconds = 0.0
+HitstopSeconds = 0.0
+IsBlock = true
