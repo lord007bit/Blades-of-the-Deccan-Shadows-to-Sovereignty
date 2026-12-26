@@ -442,7 +442,7 @@ public sealed class CombatStateMachine
     /// <summary>Gets the gold/red/neutral telegraph for a move.</summary>
     /// <param name="move">Move data to inspect.</param>
     /// <returns>Immutable telegraph data.</returns>
-    public CombatTelegraph GetTelegraph(AttackMoveContract move) => CombatTelegraph.FromMove(move);
+    public static CombatTelegraph GetTelegraph(AttackMoveContract move) => CombatTelegraph.FromMove(move);
 
     /// <summary>Resets health, posture, momentum, and the current action.</summary>
     public void Reset()
