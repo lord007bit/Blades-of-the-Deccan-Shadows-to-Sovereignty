@@ -23,6 +23,12 @@ public partial class Wave5ASoundscapeController : Node
         "res://assets/audio/placeholders/nagada.ogg",
         "res://assets/audio/placeholders/shankha.ogg",
     };
+    private static readonly string[] Tier3InstrumentPaths =
+    {
+        "res://assets/audio/tier3/tutari.ogg",
+        "res://assets/audio/tier3/nagada.ogg",
+        "res://assets/audio/tier3/shankha.ogg",
+    };
 
     private readonly SoundscapeStateMachine _soundscape = new();
     private readonly AudioStream[] _clipStreams = new AudioStream[ClipCount];
@@ -47,13 +53,13 @@ public partial class Wave5ASoundscapeController : Node
     public bool PlaybackFinished { get; private set; }
 
     /// <summary>Gets the exact Tier 3 Tutari drop-in path.</summary>
-    public static string Tier3TutariPath => "res://assets/audio/tier3/tutari.ogg";
+    public static string Tier3TutariPath => Tier3InstrumentPaths[0];
 
     /// <summary>Gets the exact Tier 3 Nagada drop-in path.</summary>
-    public static string Tier3NagadaPath => "res://assets/audio/tier3/nagada.ogg";
+    public static string Tier3NagadaPath => Tier3InstrumentPaths[1];
 
     /// <summary>Gets the exact Tier 3 Shankha drop-in path.</summary>
-    public static string Tier3ShankhaPath => "res://assets/audio/tier3/shankha.ogg";
+    public static string Tier3ShankhaPath => Tier3InstrumentPaths[2];
 
     public override void _Ready()
     {
@@ -224,7 +230,9 @@ public partial class Wave5ASoundscapeController : Node
 
         for (int index = 0; index < InstrumentPaths.Length; index++)
         {
-            _instrumentStreams[index] = LoadAudio(InstrumentPaths[index]) ?? CreateProceduralStream(index + 2);
+            _instrumentStreams[index] = LoadAudio(Tier3InstrumentPaths[index])
+                ?? LoadAudio(InstrumentPaths[index])
+                ?? CreateProceduralStream(index + 2);
         }
     }
 
