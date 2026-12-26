@@ -1,0 +1,73 @@
+name: Wave 4A Blender VAT Bakes
+
+on:
+  workflow_dispatch:
+    inputs:
+      output_dir:
+        description: Output directory (fixed to assets/ for registered runtime outputs)
+        required: true
+        type: string
+        default: assets
+
+permissions:
+  contents: write
+
+jobs:
+  bake:
+    name: Blender 4.5.0 LTS Wave 4A bakes
+    runs-on: ubuntu-latest
+    env:
+      OUTPUT_DIR: ${{ inputs.output_dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download and verify Blender 4.5.0 LTS
+        run: |
+          set -Eeuo pipefail
+          release='https://download.blender.org/release/Blender4.5'
+          archive_name='blender-4.5.0-linux-x64.tar.xz'
+          curl -fL "$release/$archive_name" -o /tmp/blender.tar.xz
+          curl -fL "$release/blender-4.5.0.sha256" -o /tmp/blender.tar.xz.sha256
+          expected=$(awk -v name="$archive_name" '$2 == name {print $1; exit}' /tmp/blender.tar.xz.sha256)
+          if [ -z "$expected" ]; then
+            echo 'Blender Linux x64 checksum not found' >&2
+            exit 1
+          fi
+          actual=$(sha256sum /tmp/blender.tar.xz | awk '{print $1}')
+          if [ "$expected" != "$actual" ]; then
+            echo "Blender checksum mismatch: expected $expected, got $actual" >&2
+            exit 1
+          fi
+          tar -xJf /tmp/blender.tar.xz -C /tmp
+          blender_bin='/tmp/blender-4.5.0-linux-x64/blender'
+          test -x "$blender_bin"
+          echo "BLENDER_BIN=$blender_bin" >> "$GITHUB_ENV"
+          "$blender_bin" --version
+      - name: Bake four VAT archetypes, banners, and siege props
+        run: |
+          set -euo pipefail
+          if [ "$OUTPUT_DIR" != 'assets' ]; then
+            echo 'Wave 4A registered outputs must use --output-dir assets' >&2
+            exit 2
+          fi
+          "$BLENDER_BIN" --background --python tools/blender_wave4a.py -- --output-dir "$OUTPUT_DIR"
+      - name: Measure and register exact bake provenance
+        run: python3 tools/register_wave4a_assets.py --repo-root . --require
+      - name: Validate output and repository policy
+        run: |
+          python3 tools/register_wave4a_assets.py --repo-root . --check
+          python3 tools/validate_docs_and_manifest.py --repo-root .
+      - name: Commit and push lean Wave 4A bakes
+        run: |
+          set -euo pipefail
+          git add assets/blockout/wave4a_*.glb assets/textures/vat/wave4a_*.png docs/assets/ASSET_MANIFEST.md docs/assets/WAVE4A_BAKES.md
+          if git diff --cached --quiet; then
+            echo 'No Wave 4A bake changes to commit'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'assets: bake Wave 4A VAT crowd kit'
+          git push origin "HEAD:${GITHUB_REF_NAME}"

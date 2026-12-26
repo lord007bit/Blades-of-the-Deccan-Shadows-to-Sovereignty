@@ -204,69 +204,9 @@ public sealed class ConcentricCrowdEngine
         _tickCount++;
         _promotionCount = 0;
         _demotionCount = 0;
-
         for (int index = 0; index < _fighters.Length; index++)
         {
-            CrowdFighter fighter = _fighters[index];
-            if (!fighter.IsActive)
-            {
-                continue;
-            }
-
-            float distance = Vector3.Distance(fighter.Position, focusPosition);
-            switch (fighter.Tier)
-            {
-                case BattlefieldTier.TierA:
-                    UpdateTierA(ref fighter, deltaSeconds);
-                    distance = Vector3.Distance(fighter.Position, focusPosition);
-                    if (distance >= DemoteDistance)
-                    {
-                        _demotionTime[index] += deltaSeconds;
-                        if (_demotionTime[index] >= DemoteHoldSeconds)
-                        {
-                            ChangeTier(ref fighter, BattlefieldTier.TierB);
-                            _demotionCount++;
-                        }
-                    }
-                    else
-                    {
-                        _demotionTime[index] = 0.0f;
-                    }
-                    break;
-                case BattlefieldTier.TierB:
-                    UpdateTierB(ref fighter, deltaSeconds, index, distance);
-                    distance = Vector3.Distance(fighter.Position, focusPosition);
-                    if (distance <= PromoteDistance && _tierACount < _tierACapacity)
-                    {
-                        _promotionTime[index] += deltaSeconds;
-                        if (_promotionTime[index] >= PromoteHoldSeconds)
-                        {
-                            ChangeTier(ref fighter, BattlefieldTier.TierA);
-                            _promotionCount++;
-                        }
-                    }
-                    else
-                    {
-                        _promotionTime[index] = 0.0f;
-                    }
-                    break;
-                case BattlefieldTier.TierC:
-                    UpdateTierC(ref fighter, deltaSeconds, distance);
-                    distance = Vector3.Distance(fighter.Position, focusPosition);
-                    if (distance > DespawnDistance)
-                    {
-                        SetActive(ref fighter, false);
-                    }
-                    else if (distance < ReserveDistance && _tierBCount < _tierBCapacity)
-                    {
-                        ChangeTier(ref fighter, BattlefieldTier.TierB);
-                    }
-                    break;
-                default:
-                    throw new InvalidOperationException("Unknown battlefield tier.");
-            }
-
-            _fighters[index] = fighter;
+            TickFighter(index, deltaSeconds);
         }
 
         UpdateArrows(deltaSeconds);
@@ -276,6 +216,83 @@ public sealed class ConcentricCrowdEngine
         {
             _visualTime = 0.0f;
             RebuildVisuals();
+        }
+    }
+
+    private void TickFighter(int index, float deltaSeconds)
+    {
+        CrowdFighter fighter = _fighters[index];
+        if (!fighter.IsActive)
+        {
+            return;
+        }
+
+        float distance = Vector3.Distance(fighter.Position, FocusPosition);
+        switch (fighter.Tier)
+        {
+            case BattlefieldTier.TierA:
+                TickTierA(index, ref fighter, deltaSeconds);
+                break;
+            case BattlefieldTier.TierB:
+                TickTierB(index, ref fighter, deltaSeconds, distance);
+                break;
+            case BattlefieldTier.TierC:
+                TickTierC(index, ref fighter, deltaSeconds, distance);
+                break;
+            default:
+                throw new InvalidOperationException("Unknown battlefield tier.");
+        }
+
+        _fighters[index] = fighter;
+    }
+
+    private void TickTierA(int index, ref CrowdFighter fighter, float deltaSeconds)
+    {
+        UpdateTierA(ref fighter, deltaSeconds);
+        float distance = Vector3.Distance(fighter.Position, FocusPosition);
+        if (distance < DemoteDistance)
+        {
+            _demotionTime[index] = 0.0f;
+            return;
+        }
+
+        _demotionTime[index] += deltaSeconds;
+        if (_demotionTime[index] >= DemoteHoldSeconds)
+        {
+            ChangeTier(ref fighter, BattlefieldTier.TierB);
+            _demotionCount++;
+        }
+    }
+
+    private void TickTierB(int index, ref CrowdFighter fighter, float deltaSeconds, float distance)
+    {
+        UpdateTierB(ref fighter, deltaSeconds, index, distance);
+        distance = Vector3.Distance(fighter.Position, FocusPosition);
+        if (distance > PromoteDistance || _tierACount >= _tierACapacity)
+        {
+            _promotionTime[index] = 0.0f;
+            return;
+        }
+
+        _promotionTime[index] += deltaSeconds;
+        if (_promotionTime[index] >= PromoteHoldSeconds)
+        {
+            ChangeTier(ref fighter, BattlefieldTier.TierA);
+            _promotionCount++;
+        }
+    }
+
+    private void TickTierC(int index, ref CrowdFighter fighter, float deltaSeconds, float distance)
+    {
+        UpdateTierC(ref fighter, deltaSeconds, distance);
+        distance = Vector3.Distance(fighter.Position, FocusPosition);
+        if (distance > DespawnDistance)
+        {
+            SetActive(ref fighter, false);
+        }
+        else if (distance < ReserveDistance && _tierBCount < _tierBCapacity)
+        {
+            ChangeTier(ref fighter, BattlefieldTier.TierB);
         }
     }
 

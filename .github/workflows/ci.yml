@@ -53,6 +53,8 @@ jobs:
         run: python3 tools/validate_wave2_assets.py --repo-root .
       - name: Validate Wave 3A Blender assets
         run: python3 tools/validate_wave3_assets.py --repo-root .
+      - name: Validate Wave 4A VAT bake contract
+        run: python3 tools/register_wave4a_assets.py --repo-root . --check
       - name: Stage pinned Terrain3D native runtime
         run: |
           python3 tools/download_terrain3d.py --output artifacts/terrain3d-release
@@ -102,7 +104,7 @@ jobs:
       - name: Verify formatting
         run: dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
       - name: Build Release with warnings as errors
-        run: dotnet build BladesOfTheDeccan.sln -c Release --no-restore
+        run: dotnet build BladesOfTheDeccan.sln -c Release --no-restore -p:TreatWarningsAsErrors=true
       - name: Run Core xUnit tests
         shell: bash
         run: |
@@ -114,7 +116,7 @@ jobs:
         run: dotnet build src/BladesOfTheDeccan.Game/BladesOfTheDeccan.Game.csproj -c Debug --no-restore
       - name: Import Godot project
         run: godot --headless --path src/BladesOfTheDeccan.Game --editor --quit
-      - name: Compile monsoon shaders headlessly
+      - name: Compile VAT, banner, and monsoon shaders headlessly
         run: godot --headless --path src/BladesOfTheDeccan.Game res://test/ShaderCompileProbe.tscn --quit-after 10
       - name: Smoke the playable Wave 3 fort scene
         run: godot --headless --path src/BladesOfTheDeccan.Game res://Wave3Fort.tscn --quit-after 20
