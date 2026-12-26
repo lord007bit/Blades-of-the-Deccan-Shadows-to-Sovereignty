@@ -100,7 +100,12 @@ jobs:
       - name: Build Release with warnings as errors
         run: dotnet build BladesOfTheDeccan.sln -c Release --no-restore
       - name: Run Core xUnit tests
-        run: dotnet test tests/BladesOfTheDeccan.Core.Tests/BladesOfTheDeccan.Core.Tests.csproj -c Release --no-build --no-restore
+        shell: bash
+        run: |
+          status=0
+          dotnet test tests/BladesOfTheDeccan.Core.Tests/BladesOfTheDeccan.Core.Tests.csproj -c Release --no-build --no-restore --results-directory artifacts/test-results --logger 'trx;LogFileName=core-tests.trx' || status=$?
+          python3 tools/emit_test_failures.py artifacts/test-results/core-tests.trx
+          exit "$status"
       - name: Build Godot Debug test assembly
         run: dotnet build src/BladesOfTheDeccan.Game/BladesOfTheDeccan.Game.csproj -c Debug --no-restore
       - name: Import Godot project
