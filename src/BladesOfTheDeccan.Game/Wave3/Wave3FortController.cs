@@ -114,7 +114,7 @@ public partial class Wave3FortController : Node3D
             _cameraController.Enabled = false;
         }
 
-        _courtyard.SetSimulationEnabled(false);
+        _courtyard.SimulationEnabled = false;
         _courtyard.SetUiVisible(false);
         _courtyard.SetCombatantsVisible(false);
         _courtyard.SetPlayerSpawn(_route.Start, Vector3.Zero);
@@ -140,6 +140,8 @@ public partial class Wave3FortController : Node3D
         _cameraRayResult?.Dispose();
         _cameraRay = null;
         _cameraRayResult = null;
+        _builder?.Dispose();
+        _builder = null;
         _acoustics.Clear();
     }
 
@@ -220,7 +222,7 @@ public partial class Wave3FortController : Node3D
     {
         if (_courtyard is not null)
         {
-            _courtyard.SetSimulationEnabled(false);
+            _courtyard.SimulationEnabled = false;
             _courtyard.ResetEncounter();
             _courtyard.SetCombatantsVisible(false);
             _courtyard.SetUiVisible(false);
@@ -529,7 +531,7 @@ public partial class Wave3FortController : Node3D
         _torches.Add(new FortTorch(id, position, light, visual?.FindChild("MashalFlame", true, false) as Node3D));
     }
 
-    private Node3D? InstantiateProp(string propName)
+    private static Node3D? InstantiateProp(string propName)
     {
         PackedScene? props = GD.Load<PackedScene>("res://assets/blockout/wave3_stealth_props.glb");
         Node? source = props?.Instantiate();
@@ -714,7 +716,7 @@ public partial class Wave3FortController : Node3D
         }
 
         _courtyard.SetEnemySpawn(0, _player.Position + (forward.Normalized() * 2.0f));
-        _courtyard.SetSimulationEnabled(true);
+        _courtyard.SimulationEnabled = true;
         _courtyard.SetUiVisible(true);
         if (_cameraController is not null)
         {
@@ -851,7 +853,7 @@ public partial class Wave3FortController : Node3D
         return $"{_route.Name}: {_route.Description}  |  Y controls | F3 telemetry";
     }
 
-    private bool IsAttackPressed() =>
+    private static bool IsAttackPressed() =>
         Input.IsActionJustPressed(Action(CombatInputAction.AttackLeft))
         || Input.IsActionJustPressed(Action(CombatInputAction.AttackRight))
         || Input.IsActionJustPressed(Action(CombatInputAction.AttackOverhead))

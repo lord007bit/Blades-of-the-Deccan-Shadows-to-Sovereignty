@@ -5,7 +5,7 @@ using Godot;
 using GodotEnvironment = Godot.Environment;
 
 /// <summary>Builds the Wave 3 Sahyadri fort, cave, routes, and monsoon blockout.</summary>
-public sealed class FortSceneBuilder
+public sealed class FortSceneBuilder : IDisposable
 {
     private readonly Node3D _root;
     private readonly ShaderMaterial _wetStone;
@@ -48,6 +48,15 @@ public sealed class FortSceneBuilder
 
     /// <summary>Gets the shared wet-stone material.</summary>
     public ShaderMaterial WetStone => _wetStone;
+
+    /// <summary>Disposes materials owned by the blockout builder.</summary>
+    public void Dispose()
+    {
+        _wetStone.Dispose();
+        _rainMaterial.Dispose();
+        _darkStone.Dispose();
+        GC.SuppressFinalize(this);
+    }
 
     /// <summary>Builds all Wave 3 geometry and environmental nodes.</summary>
     public void Build()

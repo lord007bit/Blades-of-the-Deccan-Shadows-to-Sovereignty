@@ -241,7 +241,7 @@ public sealed class FortGuardController
         GuardPerceptionAgent agent = _agents[index];
         bool investigating = agent.State != GuardPerceptionState.Unaware && agent.InvestigationRemaining > 0.0f;
         Vector3 destination = investigating
-            ? agent.LastKnownPosition
+            ? ToGodot(agent.LastKnownPosition)
             : _patrols[index][_patrolIndices[index]];
         Vector3 offset = destination - body.GlobalPosition;
         offset.Y = 0.0f;
@@ -274,4 +274,5 @@ public sealed class FortGuardController
 
     private static NumericsVector3 ToCore(Vector3 value) => new(value.X, value.Y, value.Z);
 
+    private static Vector3 ToGodot(NumericsVector3 value) => new(value.X, value.Y, value.Z);
 }
