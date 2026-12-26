@@ -112,7 +112,7 @@ public sealed class SiegeCombatPool
 
         if (positions.Length < Capacity || active.Length < Capacity)
         {
-            throw new ArgumentException("One position and active flag are required per Tier A slot.");
+            throw new ArgumentException("One position and active flag are required per Tier A slot.", nameof(positions));
         }
 
         positions.CopyTo(_positions);
