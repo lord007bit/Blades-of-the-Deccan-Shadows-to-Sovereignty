@@ -7,7 +7,7 @@ public interface ILightOcclusionQuery
 {
     /// <summary>Returns whether a solid occluder blocks the segment.</summary>
     /// <param name="start">Segment start in world metres.</param>
-    /// <param name="end">Segment end in world metres.</param>
+    /// <param name="destination">Segment end in world metres.</param>
     /// <returns>True when the segment is occluded.</returns>
-    bool IsOccluded(Vector3 start, Vector3 end);
+    bool IsOccluded(Vector3 start, Vector3 destination);
 }

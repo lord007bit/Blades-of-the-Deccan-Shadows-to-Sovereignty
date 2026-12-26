@@ -146,20 +146,20 @@ public partial class StealthLightingController : Node3D, ILightOcclusionQuery
 
     /// <summary>Checks a Core-space segment with the reusable Godot ray query.</summary>
     /// <param name="start">Segment start in Core world metres.</param>
-    /// <param name="end">Segment end in Core world metres.</param>
+    /// <param name="destination">Segment end in Core world metres.</param>
     /// <returns>True when a solid occluder blocks the segment.</returns>
-    bool ILightOcclusionQuery.IsOccluded(NumericsVector3 start, NumericsVector3 end) =>
-        IsOccludedGodot(ToGodot(start), ToGodot(end));
+    bool ILightOcclusionQuery.IsOccluded(NumericsVector3 start, NumericsVector3 destination) =>
+        IsOccludedGodot(ToGodot(start), ToGodot(destination));
 
-    private bool IsOccludedGodot(Vector3 start, Vector3 end)
+    private bool IsOccludedGodot(Vector3 start, Vector3 destination)
     {
-        if (_rayParameters is null || _rayResult is null || !IsInsideTree() || start == end)
+        if (_rayParameters is null || _rayResult is null || !IsInsideTree() || start == destination)
         {
             return false;
         }
 
         _rayParameters.From = start;
-        _rayParameters.To = end;
+        _rayParameters.To = destination;
         PhysicsDirectSpaceState3D space = GetWorld3D().DirectSpaceState;
         return space.IntersectRayInto(_rayParameters, _rayResult);
     }

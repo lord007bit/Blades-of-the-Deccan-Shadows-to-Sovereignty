@@ -141,6 +141,6 @@ public sealed class StealthTests
 
     private sealed class TestOcclusionQuery(bool blocked) : ILightOcclusionQuery
     {
-        public bool IsOccluded(Vector3 start, Vector3 end) => blocked;
+        public bool IsOccluded(Vector3 start, Vector3 destination) => blocked;
     }
 }
