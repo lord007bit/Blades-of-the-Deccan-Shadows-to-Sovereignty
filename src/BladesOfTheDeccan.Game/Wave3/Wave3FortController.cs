@@ -86,7 +86,7 @@ public partial class Wave3FortController : Node3D
         _builder.Build();
         _lighting = new StealthLightingController { Name = "StealthLighting" };
         AddChild(_lighting);
-        _lighting.SetDirectional(LightSourceKind.Moon, ToCore(new Vector3(-0.4f, 0.8f, -0.3f)), 0.35f);
+        _lighting.SetDirectional(LightSourceKind.Moon, new Vector3(-0.4f, 0.8f, -0.3f), 0.35f);
         _camera = new Camera3D
         {
             Name = "GreyboxCamera",
@@ -130,9 +130,9 @@ public partial class Wave3FortController : Node3D
     {
         if (_hud is not null)
         {
-            _hud.ResetRequested -= OnResetRequested;
-            _hud.CheckpointRequested -= OnCheckpointRequested;
-            _hud.RouteNextRequested -= OnRouteNextRequested;
+            _hud.ResetRequested = null;
+            _hud.CheckpointRequested = null;
+            _hud.RouteNextRequested = null;
         }
 
         _cameraRay?.Dispose();
@@ -284,7 +284,7 @@ public partial class Wave3FortController : Node3D
         }
 
         _acoustics.RainAmbientNoise = _monsoonEnabled ? 0.35f : 0.05f;
-        _lighting?.SetDirectional(LightSourceKind.Moon, ToCore(new Vector3(-0.4f, 0.8f, -0.3f)), _monsoonEnabled ? 0.35f : 0.55f);
+        _lighting?.SetDirectional(LightSourceKind.Moon, new Vector3(-0.4f, 0.8f, -0.3f), _monsoonEnabled ? 0.35f : 0.55f);
         UpdateHud(0.0f);
     }
 
@@ -460,9 +460,9 @@ public partial class Wave3FortController : Node3D
     {
         _hud = new FortHud { Name = "FortHud" };
         AddChild(_hud);
-        _hud.ResetRequested += OnResetRequested;
-        _hud.CheckpointRequested += OnCheckpointRequested;
-        _hud.RouteNextRequested += OnRouteNextRequested;
+        _hud.ResetRequested = OnResetRequested;
+        _hud.CheckpointRequested = OnCheckpointRequested;
+        _hud.RouteNextRequested = OnRouteNextRequested;
         _graphics = new GraphicsPresetController { Name = "GraphicsPresetController" };
         AddChild(_graphics);
         AddChild(new F3TelemetryOverlay { Name = "F3TelemetryOverlay" });
@@ -789,7 +789,7 @@ public partial class Wave3FortController : Node3D
                         alerted++;
                         break;
                     default:
-                        throw new ArgumentOutOfRangeException();
+                        throw new ArgumentOutOfRangeException(nameof(index));
                 }
             }
         }

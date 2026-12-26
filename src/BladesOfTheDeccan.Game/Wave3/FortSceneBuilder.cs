@@ -44,7 +44,7 @@ public sealed class FortSceneBuilder
     public Terrain3DAdapter Terrain { get; private set; } = null!;
 
     /// <summary>Gets the rain emitter used by the monsoon preset.</summary>
-    public CPUParticles3D Rain { get; private set; } = null!;
+    public GPUParticles3D Rain { get; private set; } = null!;
 
     /// <summary>Gets the shared wet-stone material.</summary>
     public ShaderMaterial WetStone => _wetStone;
@@ -355,20 +355,29 @@ public sealed class FortSceneBuilder
             LightEnergy = 0.35f,
             ShadowEnabled = true,
         });
-        Rain = new CPUParticles3D
+        var processMaterial = new ParticleProcessMaterial
         {
-            Name = "MonsoonRain",
-            Position = new Vector3(0.0f, 14.0f, 8.0f),
-            Amount = 350,
-            Lifetime = 1.4f,
-            EmissionShape = CPUParticles3D.EmissionShapeEnum.Box,
+            EmissionShape = ParticleProcessMaterial.EmissionShapeEnum.Box,
             EmissionBoxExtents = new Vector3(28.0f, 1.0f, 28.0f),
             Direction = Vector3.Down,
             Spread = 4.0f,
             Gravity = new Vector3(0.0f, -9.8f, 0.0f),
             InitialVelocityMin = 8.0f,
             InitialVelocityMax = 12.0f,
-            MaterialOverride = _rainMaterial,
+        };
+        var rainDrop = new QuadMesh
+        {
+            Size = new Vector2(0.025f, 0.35f),
+            Material = _rainMaterial,
+        };
+        Rain = new GPUParticles3D
+        {
+            Name = "MonsoonRain",
+            Position = new Vector3(0.0f, 14.0f, 8.0f),
+            Amount = 350,
+            Lifetime = 1.4f,
+            ProcessMaterial = processMaterial,
+            DrawPass1 = rainDrop,
         };
         _root.AddChild(Rain);
     }

@@ -1,5 +1,6 @@
 namespace BladesOfTheDeccan.Game;
 
+using System;
 using Godot;
 #if DEBUG
 using System.Reflection;
@@ -25,7 +26,7 @@ public partial class Main : Node
         string scenePath = "res://Wave3Fort.tscn";
         foreach (string argument in OS.GetCmdlineArgs())
         {
-            if (argument == "--wave2")
+            if (string.Equals(argument, "--wave2", StringComparison.Ordinal))
             {
                 scenePath = "res://Game.tscn";
             }

@@ -15,13 +15,13 @@ public partial class FortHud : CanvasLayer
     private Control? _controlsPanel;
 
     /// <summary>Raised by the route reset button.</summary>
-    public event Action? ResetRequested;
+    public Action? ResetRequested { get; set; }
 
     /// <summary>Raised by the checkpoint button.</summary>
-    public event Action? CheckpointRequested;
+    public Action? CheckpointRequested { get; set; }
 
     /// <summary>Raised by the route-next button.</summary>
-    public event Action? RouteNextRequested;
+    public Action? RouteNextRequested { get; set; }
 
     /// <summary>Gets the current contextual prompt for tests and accessibility.</summary>
     public string PromptText => _promptLabel?.Text ?? string.Empty;
