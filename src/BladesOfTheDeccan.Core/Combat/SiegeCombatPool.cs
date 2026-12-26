@@ -23,6 +23,9 @@ public sealed class SiegeCombatPool
     private readonly AttackMoveContract[][] _blocks = new AttackMoveContract[WeaponCount][];
     private readonly AttackMoveContract[] _currentMoves = new AttackMoveContract[Capacity];
     private readonly Vector3[] _positions = new Vector3[Capacity];
+    private readonly Vector3[] _velocities = new Vector3[Capacity];
+    private readonly Vector3[] _headings = new Vector3[Capacity];
+    private readonly int[] _slotFighterIds = new int[Capacity];
     private readonly bool[] _active = new bool[Capacity];
     private readonly bool[] _hasCurrentMove = new bool[Capacity];
     private readonly int[] _weaponIndices = new int[Capacity];
@@ -36,6 +39,8 @@ public sealed class SiegeCombatPool
         CreateDefaultLoadout();
         for (int index = 0; index < Capacity; index++)
         {
+            _slotFighterIds[index] = -1;
+            _headings[index] = -Vector3.UnitZ;
             CreateCombatant(index, index % WeaponCount);
         }
     }
@@ -58,7 +63,35 @@ public sealed class SiegeCombatPool
         return _positions[index];
     }
 
-    /// <summary>Resets health, AI, movement, current moves, and shared token ownership.</summary>
+    /// <summary>Gets the current pose for a stable crowd fighter ID.</summary>
+    /// <param name="fighterId">Stable pooled crowd identifier.</param>
+    /// <param name="position">Current world-space position.</param>
+    /// <param name="velocity">Current planar velocity.</param>
+    /// <param name="heading">Current non-zero facing direction.</param>
+    /// <returns>True when the fighter currently owns a Tier A combat slot.</returns>
+    public bool TryGetFighterPose(
+        int fighterId,
+        out Vector3 position,
+        out Vector3 velocity,
+        out Vector3 heading
+    )
+    {
+        int slot = FindSlot(fighterId);
+        if (slot < 0)
+        {
+            position = Vector3.Zero;
+            velocity = Vector3.Zero;
+            heading = -Vector3.UnitZ;
+            return false;
+        }
+
+        position = _positions[slot];
+        velocity = _velocities[slot];
+        heading = _headings[slot];
+        return true;
+    }
+
+    /// <summary>Resets health, AI, movement, current moves, and pool-owned token ownership.</summary>
     public void Reset()
     {
         for (int index = 0; index < Capacity; index++)
@@ -66,6 +99,9 @@ public sealed class SiegeCombatPool
             _ai[index].Reset();
             _combat[index].Reset();
             _positions[index] = Vector3.Zero;
+            _velocities[index] = Vector3.Zero;
+            _headings[index] = -Vector3.UnitZ;
+            _slotFighterIds[index] = -1;
             _active[index] = false;
             _currentMoves[index] = default;
             _hasCurrentMove[index] = false;
@@ -101,8 +137,8 @@ public sealed class SiegeCombatPool
 
     /// <summary>Advances deterministic Tier A combat using caller-owned fixed arrays.</summary>
     /// <param name="deltaSeconds">Non-negative simulation step.</param>
-    /// <param name="positions">One current position per Tier A slot.</param>
-    /// <param name="active">Whether each slot currently belongs to Tier A.</param>
+    /// <param name="positions">Current positions indexed by stable pooled fighter ID.</param>
+    /// <param name="active">Whether each indexed fighter currently belongs to Tier A.</param>
     public void Update(float deltaSeconds, ReadOnlySpan<Vector3> positions, ReadOnlySpan<bool> active)
     {
         if (!float.IsFinite(deltaSeconds) || deltaSeconds < 0.0f)
@@ -110,16 +146,101 @@ public sealed class SiegeCombatPool
             throw new ArgumentOutOfRangeException(nameof(deltaSeconds));
         }
 
-        if (positions.Length < Capacity || active.Length < Capacity)
+        if (positions.Length < Capacity || positions.Length != active.Length)
         {
-            throw new ArgumentException("One position and active flag are required per Tier A slot.", nameof(positions));
+            throw new ArgumentException("Position and active arrays must have equal pooled-fighter lengths.", nameof(positions));
         }
 
-        positions.CopyTo(_positions);
-        active.CopyTo(_active);
+        BindSlots(positions, active);
         UpdateCommands(deltaSeconds);
         TickCombat(deltaSeconds);
         ResolveHits();
+    }
+
+    private void BindSlots(ReadOnlySpan<Vector3> positions, ReadOnlySpan<bool> active)
+    {
+        ReleaseMissingSlots(active);
+        for (int fighterId = 0; fighterId < active.Length; fighterId++)
+        {
+            if (!active[fighterId] || FindSlot(fighterId) >= 0)
+            {
+                continue;
+            }
+
+            int slot = FindFreeSlot();
+            if (slot < 0)
+            {
+                break;
+            }
+
+            BindSlot(slot, fighterId, positions[fighterId]);
+        }
+
+        for (int slot = 0; slot < Capacity; slot++)
+        {
+            if (_active[slot])
+            {
+                _positions[slot] = positions[_slotFighterIds[slot]];
+            }
+        }
+    }
+
+    private void ReleaseMissingSlots(ReadOnlySpan<bool> active)
+    {
+        for (int slot = 0; slot < Capacity; slot++)
+        {
+            int fighterId = _slotFighterIds[slot];
+            if (!_active[slot])
+            {
+                continue;
+            }
+
+            if ((uint)fighterId >= (uint)active.Length || !active[fighterId])
+            {
+                DeactivateCombatant(slot);
+                _slotFighterIds[slot] = -1;
+                _active[slot] = false;
+            }
+        }
+    }
+
+    private void BindSlot(int slot, int fighterId, Vector3 position)
+    {
+        _ai[slot].Reset();
+        _combat[slot].Reset();
+        _slotFighterIds[slot] = fighterId;
+        _active[slot] = true;
+        _positions[slot] = position;
+        _velocities[slot] = Vector3.Zero;
+        _headings[slot] = -Vector3.UnitZ;
+        _currentMoves[slot] = default;
+        _hasCurrentMove[slot] = false;
+    }
+
+    private int FindFreeSlot()
+    {
+        for (int slot = 0; slot < Capacity; slot++)
+        {
+            if (!_active[slot])
+            {
+                return slot;
+            }
+        }
+
+        return -1;
+    }
+
+    private int FindSlot(int fighterId)
+    {
+        for (int slot = 0; slot < Capacity; slot++)
+        {
+            if (_active[slot] && _slotFighterIds[slot] == fighterId)
+            {
+                return slot;
+            }
+        }
+
+        return -1;
     }
 
     private void UpdateCommands(float deltaSeconds)
@@ -132,6 +253,7 @@ public sealed class SiegeCombatPool
                 continue;
             }
 
+            _velocities[index] = Vector3.Zero;
             if (_combat[index].Snapshot.Phase == CombatPhase.Defeated)
             {
                 _ai[index].ReleaseToken();
@@ -151,8 +273,13 @@ public sealed class SiegeCombatPool
             Vector2 toward = distance > 0.0001f
                 ? new Vector2(offset.X / distance, offset.Z / distance)
                 : Vector2.Zero;
+            if (distance > 0.0001f)
+            {
+                _headings[index] = offset / distance;
+            }
+
             DuelistCommand command = _ai[index].Update(new DuelistAIInput(
-                DuelistId(index),
+                DuelistId(_slotFighterIds[index]),
                 _combat[index].Snapshot,
                 _combat[target].Snapshot,
                 toward,
@@ -190,6 +317,7 @@ public sealed class SiegeCombatPool
     {
         _ai[index].Reset();
         _combat[index].Reset();
+        _velocities[index] = Vector3.Zero;
         _currentMoves[index] = default;
         _hasCurrentMove[index] = false;
     }
@@ -224,7 +352,9 @@ public sealed class SiegeCombatPool
                 Vector3 direction = new(command.MoveX, 0.0f, command.MoveY);
                 if (direction.LengthSquared() > 0.0001f)
                 {
-                    _positions[index] += Vector3.Normalize(direction) * (MoveSpeed * deltaSeconds);
+                    Vector3 normalized = Vector3.Normalize(direction);
+                    _velocities[index] = normalized * MoveSpeed;
+                    _positions[index] += normalized * (MoveSpeed * deltaSeconds);
                 }
 
                 _combat[index].SetMovement(new Vector2(command.MoveX, command.MoveY), deltaSeconds);
@@ -251,7 +381,10 @@ public sealed class SiegeCombatPool
         }
 
         float distance = Vector3.Distance(_positions[index], _positions[target]);
-        CombatHitResult hit = _combat[index].TryResolveOutgoingHit(DuelistId(target), distance);
+        CombatHitResult hit = _combat[index].TryResolveOutgoingHit(
+            DuelistId(_slotFighterIds[target]),
+            distance
+        );
         if (hit.Outcome == CombatOutcome.Hit)
         {
             _combat[target].ResolveIncomingAttack(_currentMoves[index], hit.Damage, hit.PostureDamage);
@@ -262,10 +395,11 @@ public sealed class SiegeCombatPool
     {
         int best = -1;
         float bestDistance = float.MaxValue;
-        int team = index % 2;
+        int team = _slotFighterIds[index] % 2;
         for (int candidate = 0; candidate < Capacity; candidate++)
         {
-            if (candidate == index || !_active[candidate] || candidate % 2 == team
+            if (candidate == index || !_active[candidate]
+                || _slotFighterIds[candidate] % 2 == team
                 || _combat[candidate].Health <= 0.0f
                 || _combat[candidate].Snapshot.Phase == CombatPhase.Defeated)
             {

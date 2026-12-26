@@ -67,6 +67,33 @@ public sealed class SiegeCombatPoolTests
     }
 
     [Fact]
+    public void TierAFighterHandoffBindsPromotedSlotsWithoutAllocating()
+    {
+        var pool = new SiegeCombatPool(new AttackTokenCoordinator(1));
+        var positions = new Vector3[40];
+        var active = new bool[40];
+        positions[0] = new Vector3(-1.0f, 0.0f, 0.0f);
+        positions[1] = new Vector3(1.0f, 0.0f, 0.0f);
+        positions[20] = positions[0];
+        positions[21] = positions[1];
+        active[0] = true;
+        active[1] = true;
+        pool.Update(1.0f / 60.0f, positions, active);
+        Assert.True(pool.TryGetFighterPose(0, out _, out _, out _));
+
+        active[0] = false;
+        active[1] = false;
+        active[20] = true;
+        active[21] = true;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        pool.Update(1.0f / 60.0f, positions, active);
+        Assert.Equal(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        Assert.False(pool.TryGetFighterPose(0, out _, out _, out _));
+        Assert.True(pool.TryGetFighterPose(20, out _, out _, out _));
+        Assert.True(pool.TryGetFighterPose(21, out _, out _, out _));
+    }
+
+    [Fact]
     public void TierAWeaponAndGuardControlsApplyToEveryCombatant()
     {
         var pool = new SiegeCombatPool(new AttackTokenCoordinator(2));

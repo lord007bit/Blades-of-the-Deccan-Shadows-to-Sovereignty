@@ -27,8 +27,8 @@ public partial class SiegeArenaController : SparringCourtyardController
     private readonly GuardPerceptionSystem _perception;
     private readonly GuardPerceptionInput[] _perceptionInputs = new GuardPerceptionInput[GuardCount];
     private readonly MavlaUnitFrame[] _unitFrames = new MavlaUnitFrame[SquadUnitCount];
-    private readonly NumericsVector3[] _tierAPositions = new NumericsVector3[SiegeCombatPool.Capacity];
-    private readonly bool[] _tierAActive = new bool[SiegeCombatPool.Capacity];
+    private NumericsVector3[] _tierAPositions = Array.Empty<NumericsVector3>();
+    private bool[] _tierAActive = Array.Empty<bool>();
     private SiegeCombatPool? _tierACombat;
     private ConcentricCrowdEngine? _crowd;
     private MavlaSquadStateMachine? _squad;
@@ -86,6 +86,8 @@ public partial class SiegeArenaController : SparringCourtyardController
         base._Ready();
         _combatInput = GetNode<CombatInputController>("CombatInputController");
         _crowd = new ConcentricCrowdEngine(new CrowdConfiguration(20, 100, 100, 20, 60, UseSiegeBands: true));
+        _tierAPositions = new NumericsVector3[_crowd.Capacity];
+        _tierAActive = new bool[_crowd.Capacity];
         _tierACombat = new SiegeCombatPool(AttackTokens);
         _squad = new MavlaSquadStateMachine(
             SquadUnitCount,
@@ -382,7 +384,7 @@ public partial class SiegeArenaController : SparringCourtyardController
             return;
         }
 
-        for (int index = 0; index < SiegeCombatPool.Capacity; index++)
+        for (int index = 0; index < _crowd.Capacity; index++)
         {
             CrowdFighter fighter = _crowd.GetFighter(index);
             _tierAPositions[index] = fighter.Position;
@@ -390,15 +392,19 @@ public partial class SiegeArenaController : SparringCourtyardController
         }
 
         _tierACombat.Update(delta, _tierAPositions, _tierAActive);
-        for (int index = 0; index < SiegeCombatPool.Capacity; index++)
+        for (int index = 0; index < _crowd.Capacity; index++)
         {
-            if (!_tierAActive[index])
+            if (!_tierACombat.TryGetFighterPose(
+                index,
+                out NumericsVector3 position,
+                out NumericsVector3 velocity,
+                out NumericsVector3 heading
+            ))
             {
                 continue;
             }
 
-            CrowdFighter fighter = _crowd.GetFighter(index);
-            _crowd.SetFighterPose(index, _tierACombat.GetPosition(index), fighter.Velocity, fighter.Heading);
+            _crowd.SetFighterPose(index, position, velocity, heading);
         }
     }
 
