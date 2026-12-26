@@ -26,7 +26,7 @@ public sealed class Wave5ANarrativeTests
         controller.Skip();
         controller.Skip();
 
-        Span<CinematicEvent> events = stackalloc CinematicEvent[16];
+        var events = new CinematicEvent[16];
         int count = controller.ReadEvents(events);
         int completions = 0;
         for (int index = 0; index < count; index++)
@@ -60,14 +60,20 @@ public sealed class Wave5ANarrativeTests
     [Fact]
     public void BarksHonorPriorityPreemptionAndCooldown()
     {
-        var controller = new MavlaBarkController(MavlaBarkController.CreateDefaultBarks());
-        Assert.Equal(BarkRequestResult.Played, controller.Request("mavla_mashal"));
-        Assert.Equal(BarkRequestResult.LowerPriority, controller.Request("mavla_archers") is BarkRequestResult result && result == BarkRequestResult.Played ? BarkRequestResult.LowerPriority : result);
-        Assert.Equal(BarkRequestResult.Played, controller.Request("mavla_rally"));
-        Assert.Equal(BarkRequestResult.CooldownActive, controller.Request("mavla_rally"));
-        controller.Advance(20.0f);
+        var controller = new MavlaBarkController(new[]
+        {
+            new DiegeticBark("ambient", "Mavla", "bark.rally", BarkPriority.Ambient, 0.0f, 1.0f),
+            new DiegeticBark("urgent", "Mavla", "bark.archers", BarkPriority.Urgent, 0.0f, 1.0f),
+            new DiegeticBark("critical", "Mavla", "bark.rally", BarkPriority.Critical, 5.0f, 1.0f),
+        });
+        Assert.Equal(BarkRequestResult.Played, controller.Request("ambient"));
+        Assert.Equal(BarkRequestResult.Played, controller.Request("urgent"));
+        Assert.Equal(BarkRequestResult.LowerPriority, controller.Request("ambient"));
+        Assert.Equal(BarkRequestResult.Played, controller.Request("critical"));
+        Assert.Equal(BarkRequestResult.CooldownActive, controller.Request("critical"));
+        controller.Advance(6.0f);
         Assert.Null(controller.ActiveBark);
-        Assert.Equal(BarkRequestResult.Played, controller.Request("mavla_mashal"));
+        Assert.Equal(BarkRequestResult.Played, controller.Request("ambient"));
     }
 
     [Fact]

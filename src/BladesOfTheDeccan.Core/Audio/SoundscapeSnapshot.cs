@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 /// <param name="TargetIntensity">Target intensity from zero through one.</param>
 /// <param name="Revision">Monotonically increasing transition revision.</param>
 /// <param name="LastCue">Last triggered cue, or null.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct SoundscapeSnapshot(
     SoundscapeState State,
     float Intensity,

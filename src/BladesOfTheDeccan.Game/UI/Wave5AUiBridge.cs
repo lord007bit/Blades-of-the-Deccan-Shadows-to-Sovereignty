@@ -281,7 +281,7 @@ public partial class Wave5AUiBridge : Node
         };
         _subtitlePanel.AddThemeStyleboxOverride("panel", MakePanelStyle());
         root.AddChild(_subtitlePanel);
-        var subtitleBox = new VBoxContainer { Name "SubtitleBox" };
+        var subtitleBox = new VBoxContainer { Name = "SubtitleBox" };
         _subtitlePanel.AddChild(subtitleBox);
         _speakerLabel = MakeLabel("SpeakerTag", 22);
         _subtitleLabel = MakeLabel("SubtitleLine", 30);

@@ -13,8 +13,8 @@ public sealed class Wave5ACampaignTests
 
         Assert.Equal(10, catalog.Chapters.Length);
         Assert.Equal(3, catalog.Eras.Length);
-        Assert.True(catalog.FindChapter("ch01_torna_rajgad")?.IsContentAvailable);
-        Assert.False(catalog.FindChapter("ch07_sinhagad")?.IsContentAvailable);
+        Assert.True(catalog.FindChapter("ch01_torna_rajgad") is { IsContentAvailable: true });
+        Assert.True(catalog.FindChapter("ch07_sinhagad") is { IsContentAvailable: false });
         Assert.Equal(4, HubDefinition.CreateRajgadWarCamp().Stations.Count);
     }
 

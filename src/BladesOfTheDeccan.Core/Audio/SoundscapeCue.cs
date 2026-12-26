@@ -1,5 +1,7 @@
 namespace BladesOfTheDeccan.Core.Audio;
 
+using System.Runtime.InteropServices;
+
 /// <summary>Deterministic musical cue trigger payload.</summary>
 /// <param name="Instrument">Triggered instrument.</param>
 /// <param name="State">State at trigger time.</param>
