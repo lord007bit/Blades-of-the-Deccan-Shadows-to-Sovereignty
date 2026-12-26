@@ -4,8 +4,12 @@
 
 [resource]
 script = ExtResource("1_script")
-Id = "swarajya"
-DisplayName = "Swarajya"
-ParryWindowSeconds = 0.10
+Id = "master_subedar"
+DisplayName = "Master / Subedar"
+ParryWindowSeconds = 0.1
 EnemyAggression = 1.35
-DamageMultiplier = 1.5
+DamageMultiplier = 1.45
+PostureMultiplier = 1.25
+ParryWindowMultiplier = 0.8
+TelegraphWindowMultiplier = 0.85
+StealthPerceptionMultiplier = 1.3

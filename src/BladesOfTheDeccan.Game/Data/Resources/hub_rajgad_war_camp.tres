@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HubDefinitionData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/HubDefinitionData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "rajgad_foothills_war_camp"
+DisplayName = "Rajgad Foothills War Camp"
+StationIds = PackedStringArray("war_table", "armory", "barracks", "camp_environment")
+StationNames = PackedStringArray("War Table", "Armory", "Barracks", "Camp Environment")
+StationAssetPaths = PackedStringArray("assets/blockout/wave5a_war_table.glb", "assets/blockout/wave5a_armory.glb", "assets/blockout/wave5a_barracks.glb", "assets/blockout/wave5a_camp_environment.glb")

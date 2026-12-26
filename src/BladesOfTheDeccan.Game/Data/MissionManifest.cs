@@ -2,6 +2,7 @@ namespace BladesOfTheDeccan.Game.Data;
 
 using Godot;
 
+/// <summary>Godot resource for a chapter/era metadata slot.</summary>
 [GlobalClass]
 public partial class MissionManifest : Resource
 {
@@ -15,6 +16,9 @@ public partial class MissionManifest : Resource
     public string Era { get; set; } = "Era1";
 
     [Export]
+    public string EraId { get; set; } = "era1_foundations";
+
+    [Export]
     public string Title { get; set; } = "Torna & Rajgad";
 
     [Export]
@@ -22,4 +26,13 @@ public partial class MissionManifest : Resource
 
     [Export]
     public bool IsExpansionSlot { get; set; } = false;
+
+    [Export]
+    public bool IsContentAvailable { get; set; } = true;
+
+    [Export]
+    public string HubId { get; set; } = "rajgad_foothills_war_camp";
+
+    [Export]
+    public PackedStringArray EntryRouteIds { get; set; } = new();
 }

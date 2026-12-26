@@ -4,8 +4,12 @@
 
 [resource]
 script = ExtResource("1_script")
-Id = "mavla"
-DisplayName = "Mavla"
+Id = "standard_mavla"
+DisplayName = "Standard / Mavla"
 ParryWindowSeconds = 0.18
 EnemyAggression = 1.0
 DamageMultiplier = 1.0
+PostureMultiplier = 1.0
+ParryWindowMultiplier = 1.0
+TelegraphWindowMultiplier = 1.0
+StealthPerceptionMultiplier = 1.0

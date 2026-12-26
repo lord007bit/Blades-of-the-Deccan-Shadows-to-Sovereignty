@@ -2,6 +2,8 @@ namespace BladesOfTheDeccan.Game.Data;
 
 using System;
 using BladesOfTheDeccan.Core.Contracts;
+using BladesOfTheDeccan.Core.Campaign;
+using BladesOfTheDeccan.Core.Codex;
 
 public static class DataResourceMapper
 {
@@ -77,7 +79,14 @@ public static class DataResourceMapper
             data.ParryWindowSeconds,
             data.EnemyAggression,
             data.DamageMultiplier
-        );
+        )
+        {
+            DisplayName = data.DisplayName,
+            PostureMultiplier = data.PostureMultiplier,
+            ParryWindowMultiplier = data.ParryWindowMultiplier,
+            TelegraphWindowMultiplier = data.TelegraphWindowMultiplier,
+            StealthPerceptionMultiplier = data.StealthPerceptionMultiplier,
+        };
     }
 
     public static MissionManifestContract ToContract(MissionManifest data)
@@ -90,6 +99,72 @@ public static class DataResourceMapper
             data.Title,
             data.IsLaunchChapter,
             data.IsExpansionSlot
+        );
+    }
+
+    public static ArmorContract ToContract(ArmorData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return new ArmorContract(
+            data.Id,
+            data.DamageResistance,
+            data.StealthNoiseMultiplier,
+            data.MoveSpeedMultiplier
+        );
+    }
+
+    public static ChapterDefinition ToChapterDefinition(MissionManifest data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        string[] routes = new string[data.EntryRouteIds.Length];
+        for (int index = 0; index < routes.Length; index++)
+        {
+            routes[index] = data.EntryRouteIds[index];
+        }
+
+        return new ChapterDefinition(
+            data.Id,
+            data.ChapterNumber,
+            string.IsNullOrWhiteSpace(data.EraId) ? data.Era : data.EraId,
+            data.Title,
+            routes,
+            data.IsContentAvailable,
+            data.IsExpansionSlot
+        );
+    }
+
+    public static HubDefinition ToHubDefinition(HubDefinitionData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        if (data.StationIds.Length != data.StationNames.Length
+            || data.StationIds.Length != data.StationAssetPaths.Length)
+        {
+            throw new InvalidOperationException("Hub station metadata arrays must have equal lengths.");
+        }
+
+        var stations = new HubStationDefinition[data.StationIds.Length];
+        for (int index = 0; index < stations.Length; index++)
+        {
+            stations[index] = new HubStationDefinition(
+                data.StationIds[index],
+                data.StationNames[index],
+                data.StationAssetPaths[index]
+            );
+        }
+
+        return new HubDefinition(data.Id, data.DisplayName, stations);
+    }
+
+    public static HistoricalCodexEntry ToCodexEntry(CodexEntryData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        return new HistoricalCodexEntry(
+            data.Id,
+            data.Title,
+            data.Category,
+            data.BodyLocalizationKey,
+            data.UnlockChapterId,
+            data.IsInitiallyUnlocked
         );
     }
 

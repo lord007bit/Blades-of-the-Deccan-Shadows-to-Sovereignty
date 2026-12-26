@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CodexEntryData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Data/CodexEntryData.cs" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+Id = "torna_fort"
+Title = "Torna Fort"
+Category = "Fortification"
+BodyLocalizationKey = "codex.torna_fort"
+UnlockChapterId = "ch01_torna_rajgad"
+IsInitiallyUnlocked = true
