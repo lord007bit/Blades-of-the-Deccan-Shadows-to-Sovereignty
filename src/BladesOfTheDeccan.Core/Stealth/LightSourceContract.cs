@@ -1,6 +1,7 @@
 namespace BladesOfTheDeccan.Core.Stealth;
 
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 /// <summary>Engine-independent values needed to evaluate one light source.</summary>
 /// <param name="Id">Stable source identifier; directional sources use zero and one.</param>
@@ -11,6 +12,7 @@ using System.Numerics;
 /// <param name="Attenuation">Positive omni falloff exponent.</param>
 /// <param name="Intensity">Non-negative analytical intensity.</param>
 /// <param name="CastsShadows">Whether an occlusion query should be applied.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct LightSourceContract(
     int Id,
     LightSourceKind Kind,

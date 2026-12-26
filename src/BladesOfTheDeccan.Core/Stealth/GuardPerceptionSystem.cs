@@ -20,7 +20,7 @@ public sealed class GuardPerceptionSystem
 
         for (int index = 0; index < guards.Length; index++)
         {
-            ArgumentNullException.ThrowIfNull(guards[index]);
+            ArgumentNullException.ThrowIfNull(guards[index], paramName: nameof(guards));
         }
 
         _guards = guards;

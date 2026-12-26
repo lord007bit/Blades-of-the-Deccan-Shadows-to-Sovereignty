@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using BladesOfTheDeccan.Core.Stealth;
 using Godot;
+using NumericsVector3 = System.Numerics.Vector3;
 
 /// <summary>
 /// Godot adapter for analytical Core lighting. Physics queries reuse their native
@@ -52,7 +53,7 @@ public partial class StealthLightingController : Node3D, ILightOcclusionQuery
         Vector3 direction,
         float intensity = 1.0f,
         bool castsShadows = true
-    ) => _registry.SetDirectional(kind, direction, intensity, castsShadows);
+    ) => _registry.SetDirectional(kind, ToCore(direction), intensity, castsShadows);
 
     /// <summary>Registers or updates a torch and its corresponding OmniLight3D.</summary>
     public void SetTorch(
@@ -64,7 +65,7 @@ public partial class StealthLightingController : Node3D, ILightOcclusionQuery
         bool castsShadows = true
     )
     {
-        _registry.SetTorch(id, position, radius, attenuation, intensity, castsShadows);
+        _registry.SetTorch(id, ToCore(position), radius, attenuation, intensity, castsShadows);
         if (_torchNodes.TryGetValue(id, out OmniLight3D? light))
         {
             light.Position = position;
@@ -127,7 +128,7 @@ public partial class StealthLightingController : Node3D, ILightOcclusionQuery
     /// <summary>Samples analytical exposure with the reusable physics occlusion query.</summary>
     public float SampleExposure(Vector3 point, Vector3 normal)
     {
-        return _registry.CalculateExposure(point, normal, this);
+        return _registry.CalculateExposure(ToCore(point), ToCore(normal), this);
     }
 
     /// <summary>Runs fixed-sample exposure queries without per-frame managed allocation.</summary>
@@ -143,8 +144,14 @@ public partial class StealthLightingController : Node3D, ILightOcclusionQuery
         }
     }
 
-    /// <inheritdoc />
-    public bool IsOccluded(Vector3 from, Vector3 to)
+    /// <summary>Checks a Core-space segment with the reusable Godot ray query.</summary>
+    /// <param name="from">Segment start in Core world metres.</param>
+    /// <param name="to">Segment end in Core world metres.</param>
+    /// <returns>True when a solid occluder blocks the segment.</returns>
+    bool ILightOcclusionQuery.IsOccluded(NumericsVector3 from, NumericsVector3 to) =>
+        IsOccludedGodot(ToGodot(from), ToGodot(to));
+
+    private bool IsOccludedGodot(Vector3 from, Vector3 to)
     {
         if (_rayParameters is null || _rayResult is null || !IsInsideTree() || from == to)
         {
@@ -156,4 +163,8 @@ public partial class StealthLightingController : Node3D, ILightOcclusionQuery
         PhysicsDirectSpaceState3D space = GetWorld3D().DirectSpaceState;
         return space.IntersectRayInto(_rayParameters, _rayResult);
     }
+
+    private static NumericsVector3 ToCore(Vector3 value) => new(value.X, value.Y, value.Z);
+
+    private static Vector3 ToGodot(NumericsVector3 value) => new(value.X, value.Y, value.Z);
 }

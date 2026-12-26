@@ -2,6 +2,7 @@ namespace BladesOfTheDeccan.Core.Audio;
 
 using System;
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 /// <summary>Immutable acoustic event value with a source position and loudness.</summary>
 /// <param name="Kind">Event category.</param>
@@ -9,6 +10,7 @@ using System.Numerics;
 /// <param name="Position">Source position in world metres.</param>
 /// <param name="Loudness">Base or currently attenuated loudness.</param>
 /// <param name="ArmorWeightClass">Armor modifier associated with the event.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct AcousticEvent(
     AcousticEventKind Kind,
     int SourceId,

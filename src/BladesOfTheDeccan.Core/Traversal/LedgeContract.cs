@@ -1,6 +1,7 @@
 namespace BladesOfTheDeccan.Core.Traversal;
 
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 /// <summary>Ledge data required for a mantle transition.</summary>
 /// <param name="Id">Stable ledge identifier.</param>
@@ -8,6 +9,7 @@ using System.Numerics;
 /// <param name="Forward">Direction onto the ledge.</param>
 /// <param name="MaxReach">Maximum interaction distance in metres.</param>
 /// <param name="DurationSeconds">Nominal transition duration.</param>
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct LedgeContract(
     int Id,
     Vector3 Position,

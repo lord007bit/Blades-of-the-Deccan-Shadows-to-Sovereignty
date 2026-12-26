@@ -51,7 +51,10 @@ public sealed class GuardPerceptionAgent
         ValidatePositive(alertThreshold, nameof(alertThreshold));
         if (suspicionThreshold >= alertThreshold || alertThreshold > 1.0f)
         {
-            throw new ArgumentException("Thresholds must satisfy 0 < suspicious < alert <= 1.");
+            throw new ArgumentException(
+                "Thresholds must satisfy 0 < suspicious < alert <= 1.",
+                nameof(suspicionThreshold)
+            );
         }
 
         ValidatePositive(investigationSeconds, nameof(investigationSeconds));
