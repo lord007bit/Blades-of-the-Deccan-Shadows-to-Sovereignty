@@ -75,6 +75,13 @@ public readonly record struct AcousticEvent(
     public static AcousticEvent TutariHorn(int sourceId, Vector3 position, float loudness = 0.90f) =>
         new(AcousticEventKind.TutariHorn, sourceId, position, loudness, ArmorWeightClass.None);
 
+    /// <summary>Creates an extinguished-torch investigation event.</summary>
+    /// <param name="sourceId">Stable torch identifier.</param>
+    /// <param name="position">Torch position in world metres.</param>
+    /// <param name="loudness">Base loudness before distance and rain attenuation.</param>
+    public static AcousticEvent TorchExtinguished(int sourceId, Vector3 position, float loudness = 0.55f) =>
+        new(AcousticEventKind.TorchExtinguished, sourceId, position, loudness, ArmorWeightClass.None);
+
     /// <summary>Returns a copy with a newly attenuated loudness value.</summary>
     /// <param name="loudness">Non-negative finite loudness.</param>
     public AcousticEvent WithLoudness(float loudness)

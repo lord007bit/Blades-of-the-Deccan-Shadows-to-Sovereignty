@@ -94,6 +94,16 @@ public static class CombatInputMap
         CombatInputAction.Encounter1v3 => "encounter_1v3",
         CombatInputAction.EncounterReset => "encounter_reset",
         CombatInputAction.WeaponNext => "weapon_next",
+        CombatInputAction.Interact => "interact",
+        CombatInputAction.Climb => "climb",
+        CombatInputAction.Mantle => "mantle",
+        CombatInputAction.Takedown => "takedown",
+        CombatInputAction.ExtinguishMashal => "extinguish_mashal",
+        CombatInputAction.ResetRoute => "reset_route",
+        CombatInputAction.RouteCheckpoint => "route_checkpoint",
+        CombatInputAction.RouteNext => "route_next",
+        CombatInputAction.ToggleMonsoon => "toggle_monsoon",
+        CombatInputAction.ControlsReference => "controls_reference",
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 

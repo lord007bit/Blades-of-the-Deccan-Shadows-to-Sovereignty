@@ -39,6 +39,10 @@ jobs:
           python tools/validate_docs_and_manifest.py --repo-root .
       - name: Stage canonical runtime assets
         run: python tools/sync_game_assets.py --repo-root .
+      - name: Stage pinned Terrain3D native runtime
+        run: |
+          python tools/download_terrain3d.py --output artifacts/terrain3d-release
+          python tools/terrain3d_smoke.py stage-game --release-root artifacts/terrain3d-release --output src/BladesOfTheDeccan.Game/addons/terrain_3d
       - name: Verify formatting
         run: dotnet format BladesOfTheDeccan.sln --verify-no-changes --no-restore
       - name: Build Release with warnings as errors
@@ -125,7 +129,7 @@ jobs:
           $releaseDir = Join-Path $env:GITHUB_WORKSPACE ("artifacts/wave-" + $env:WAVE)
           $unzippedDir = Join-Path $env:GITHUB_WORKSPACE ("artifacts/wave-" + $env:WAVE + "-unzipped")
           $archive = Join-Path $env:GITHUB_WORKSPACE ("artifacts/BladesOfTheDeccan-Wave" + $env:WAVE + "-win64.zip")
-          python tools/package_windows_export.py --export-dir $releaseDir --archive $archive --unzipped-dir $unzippedDir
+          python tools/package_windows_export.py --export-dir $releaseDir --archive $archive --unzipped-dir $unzippedDir --require-terrain3d
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
@@ -152,5 +156,5 @@ jobs:
             exit 1
           }
           $downloadedArchive = $archives[0].FullName
-          python tools/package_windows_export.py --export-dir $releaseDir --archive $downloadedArchive --unzipped-dir $unzippedDir --extract-existing
+          python tools/package_windows_export.py --export-dir $releaseDir --archive $downloadedArchive --unzipped-dir $unzippedDir --extract-existing --require-terrain3d
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

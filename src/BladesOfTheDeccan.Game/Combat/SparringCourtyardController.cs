@@ -33,6 +33,7 @@ public partial class SparringCourtyardController : Node
     private Label? _guardLabel;
     private Label? _modeLabel;
     private CombatHud? _combatHud;
+    private CanvasLayer? _uiLayer;
     private Button? _remapButton;
     private Button? _guardButton;
     private Button? _mode1Button;
@@ -54,6 +55,12 @@ public partial class SparringCourtyardController : Node
     /// <summary>Gets or sets the scene root that owns the procedural blockouts.</summary>
     public Node3D? Root { get; set; }
 
+    /// <summary>Gets or sets whether Wave 2 simulation and movement are active.</summary>
+    public bool SimulationEnabled { get; set; } = true;
+
+    /// <summary>Gets the shared player body for the Wave 3 adapter.</summary>
+    public CharacterBody3D? Player => _player;
+
     /// <summary>Gets the active enemy count for encounter tests and HUD.</summary>
     public int ActiveEnemyCount => _activeEnemyCount;
 
@@ -65,6 +72,78 @@ public partial class SparringCourtyardController : Node
 
     /// <summary>Gets the number of currently owned group attack tokens.</summary>
     public int ActiveTokenCount => _tokens.HolderCount;
+
+    /// <summary>Returns one enemy body for scene adapters and lifecycle tests.</summary>
+    /// <param name="index">Zero-based enemy index.</param>
+    public CharacterBody3D GetEnemyBody(int index)
+    {
+        if (index < 0 || index >= _enemies.Length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        return _enemies[index];
+    }
+
+    /// <summary>Moves one enemy and updates its encounter respawn transform.</summary>
+    /// <param name="index">Zero-based enemy index.</param>
+    /// <param name="position">New enemy position in world metres.</param>
+    public void SetEnemySpawn(int index, Vector3 position)
+    {
+        if (index < 0 || index >= _enemies.Length || _duelists[index] is null)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        _duelists[index].SetSpawn(position, _enemies[index].Rotation);
+    }
+
+    /// <summary>Moves the shared player and updates the encounter respawn point.</summary>
+    /// <param name="position">New player position in world metres.</param>
+    /// <param name="rotation">New player rotation.</param>
+    public void SetPlayerSpawn(Vector3 position, Vector3 rotation)
+    {
+        _playerSpawn = position;
+        _playerSpawnRotation = rotation;
+        if (_player is not null)
+        {
+            _player.Position = position;
+            _player.Rotation = rotation;
+            _player.Velocity = Vector3.Zero;
+        }
+    }
+
+    /// <summary>Moves the shared player without changing the encounter respawn point.</summary>
+    /// <param name="position">New player position in world metres.</param>
+    public void MovePlayerTo(Vector3 position)
+    {
+        if (_player is not null)
+        {
+            _player.Position = position;
+            _player.Velocity = Vector3.Zero;
+        }
+    }
+
+    /// <summary>Shows or hides the Wave 2 combat UI without destroying it.</summary>
+    /// <param name="visible">Whether combat controls are visible.</param>
+    public void SetUiVisible(bool visible)
+    {
+        if (_uiLayer is not null)
+        {
+            _uiLayer.Visible = visible;
+        }
+    }
+
+    /// <summary>Shows or hides all Wave 2 enemy blockouts.</summary>
+    /// <param name="visible">Whether enemy bodies are visible.</param>
+    public void SetCombatantsVisible(bool visible)
+    {
+        foreach (CharacterBody3D enemy in _enemies)
+        {
+            enemy.Visible = visible;
+            enemy.CollisionLayer = visible ? 2U : 0U;
+        }
+    }
 
     /// <summary>Gets the current lock-on target index for HUD and control tests.</summary>
     public int LockedTargetIndex => _lockedTargetIndex;
@@ -163,7 +242,7 @@ public partial class SparringCourtyardController : Node
 
     public override void _PhysicsProcess(double delta)
     {
-        if (_combat is null || _input is null || _player is null || _sweep is null)
+        if (!SimulationEnabled || _combat is null || _input is null || _player is null || _sweep is null)
         {
             return;
         }
@@ -255,6 +334,11 @@ public partial class SparringCourtyardController : Node
 
     public override void _Process(double delta)
     {
+        if (!SimulationEnabled)
+        {
+            return;
+        }
+
         _uiRemaining -= delta;
         if (_uiRemaining > 0.0 || _combat is null)
         {
@@ -476,6 +560,7 @@ public partial class SparringCourtyardController : Node
     private void BuildUi()
     {
         var ui = new CanvasLayer { Name = "CombatUi", Layer = 6 };
+        _uiLayer = ui;
         _statusLabel = NewLabel("CombatStatus", new Vector2(24.0f, 76.0f));
         _telegraphLabel = NewLabel("TelegraphStatus", new Vector2(24.0f, 112.0f));
         _telegraphLabel.Text = "Telegraph: waiting";

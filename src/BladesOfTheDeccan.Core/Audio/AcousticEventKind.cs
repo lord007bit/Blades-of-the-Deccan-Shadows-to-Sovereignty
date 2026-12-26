@@ -13,4 +13,6 @@ public enum AcousticEventKind
     ToradarGunshot,
     /// <summary>A Tutari horn call.</summary>
     TutariHorn,
+    /// <summary>A mashal being extinguished.</summary>
+    TorchExtinguished,
 }

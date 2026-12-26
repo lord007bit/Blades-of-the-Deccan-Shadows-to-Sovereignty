@@ -30,6 +30,28 @@ public sealed class TraversalTests
     }
 
     [Fact]
+    public void GroundedMantleAndElevatedTakedownAreSupported()
+    {
+        var traversal = new TraversalStateMachine();
+        var ledge = new LedgeContract(12, new Vector3(0.0f, 1.0f, -1.0f), Vector3.Negate(Vector3.UnitZ), 2.0f, 0.5f);
+        Assert.True(traversal.BeginGroundedMantle(ledge, Vector3.Zero));
+        Assert.Equal(VerticalTraversalState.LedgeMantle, traversal.State);
+        Assert.Equal(VerticalTraversalState.Grounded, traversal.Tick(0.5f));
+
+        var takedowns = new WaghNakhSystem();
+        WaghNakhEligibility elevated = takedowns.Evaluate(
+            12,
+            new Vector3(0.0f, 2.0f, 0.0f),
+            Vector3.Zero,
+            Vector3.Negate(Vector3.UnitZ),
+            GuardPerceptionState.Suspicious,
+            2.4f,
+            true
+        );
+        Assert.True(elevated.IsEligible);
+    }
+
+    [Fact]
     public void TraversalRejectsOutOfReachAndInvalidTransitions()
     {
         var traversal = new TraversalStateMachine();

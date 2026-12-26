@@ -51,4 +51,24 @@ public enum CombatInputAction
     EncounterReset,
     /// <summary>Cycle to the next weapon loadout.</summary>
     WeaponNext,
+    /// <summary>Interact with the nearest Wave 3 context.</summary>
+    Interact,
+    /// <summary>Start a rope or cliff climb.</summary>
+    Climb,
+    /// <summary>Mantle a nearby ledge.</summary>
+    Mantle,
+    /// <summary>Resolve a Wagh Nakh takedown.</summary>
+    Takedown,
+    /// <summary>Light or extinguish the carried mashal.</summary>
+    ExtinguishMashal,
+    /// <summary>Reset the active fort route.</summary>
+    ResetRoute,
+    /// <summary>Advance to the next route checkpoint.</summary>
+    RouteCheckpoint,
+    /// <summary>Cycle the active fort route.</summary>
+    RouteNext,
+    /// <summary>Toggle the monsoon rain and wet-stone preset.</summary>
+    ToggleMonsoon,
+    /// <summary>Show the Mouse+KB and Gamepad controls reference.</summary>
+    ControlsReference,
 }

@@ -124,6 +124,19 @@ public sealed class StealthTests
     }
 
     [Fact]
+    public void AcousticInvestigationIsSuspiciousNotAutomaticAlarm()
+    {
+        var guard = new GuardPerceptionAgent(1, Vector3.Zero, Vector3.Negate(Vector3.UnitZ));
+        guard.Investigate(new Vector3(2.0f, 0.0f, 1.0f));
+        Assert.Equal(GuardPerceptionState.Suspicious, guard.State);
+        Assert.Equal(new Vector3(2.0f, 0.0f, 1.0f), guard.LastKnownPosition);
+        guard.Alert(Vector3.Zero);
+        guard.Investigate(new Vector3(4.0f, 0.0f, 0.0f));
+        Assert.Equal(GuardPerceptionState.Alerted, guard.State);
+        Assert.Equal(Vector3.Zero, guard.LastKnownPosition);
+    }
+
+    [Fact]
     public void GuardPerceptionHotPathDoesNotAllocate()
     {
         var guard = new GuardPerceptionAgent(1, Vector3.Zero, Vector3.Negate(Vector3.UnitZ));

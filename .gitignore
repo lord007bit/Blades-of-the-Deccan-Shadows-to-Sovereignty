@@ -13,6 +13,7 @@ TestResults/
 
 # Generated runtime copies of the canonical root assets (staged by CI/export)
 /src/BladesOfTheDeccan.Game/assets/
+/src/BladesOfTheDeccan.Game/addons/terrain_3d/
 
 # Heavy authoring sources and human-supplied raw inputs
 incoming/

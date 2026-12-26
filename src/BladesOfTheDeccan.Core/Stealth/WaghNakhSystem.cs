@@ -28,13 +28,15 @@ public sealed class WaghNakhSystem
     /// <param name="targetForward">Target viewing direction.</param>
     /// <param name="targetState">Current guard perception state.</param>
     /// <param name="maxDistance">Optional reach override in metres; defaults to the system reach.</param>
+    /// <param name="ledgeVantage">Whether the attacker has a valid elevated ledge vantage.</param>
     public WaghNakhEligibility Evaluate(
         int targetId,
         Vector3 attackerPosition,
         Vector3 targetPosition,
         Vector3 targetForward,
         GuardPerceptionState targetState,
-        float? maxDistance = null
+        float? maxDistance = null,
+        bool ledgeVantage = false
     )
     {
         float reach = maxDistance ?? _defaultMaxDistance;
@@ -58,10 +60,20 @@ public sealed class WaghNakhSystem
             return new WaghNakhEligibility(false, WaghNakhFailureReason.AlertedTarget);
         }
 
-        Vector3 forward = Vector3.Normalize(targetForward);
-        if (Vector3.Dot(forward, toAttacker) >= 0.0f)
+        if (ledgeVantage)
         {
-            return new WaghNakhEligibility(false, WaghNakhFailureReason.TargetFacing);
+            if (attackerPosition.Y <= targetPosition.Y + 0.75f)
+            {
+                return new WaghNakhEligibility(false, WaghNakhFailureReason.InvalidGeometry);
+            }
+        }
+        else
+        {
+            Vector3 forward = Vector3.Normalize(targetForward);
+            if (Vector3.Dot(forward, toAttacker) >= 0.0f)
+            {
+                return new WaghNakhEligibility(false, WaghNakhFailureReason.TargetFacing);
+            }
         }
 
         return new WaghNakhEligibility(true, WaghNakhFailureReason.None);
@@ -74,13 +86,15 @@ public sealed class WaghNakhSystem
     /// <param name="targetForward">Target viewing direction.</param>
     /// <param name="targetState">Current guard perception state.</param>
     /// <param name="maxDistance">Optional reach override in metres; defaults to the system reach.</param>
+    /// <param name="ledgeVantage">Whether the attacker has a valid elevated ledge vantage.</param>
     public WaghNakhResolution TryResolve(
         int targetId,
         Vector3 attackerPosition,
         Vector3 targetPosition,
         Vector3 targetForward,
         GuardPerceptionState targetState,
-        float? maxDistance = null
+        float? maxDistance = null,
+        bool ledgeVantage = false
     )
     {
         float reach = maxDistance ?? _defaultMaxDistance;
@@ -90,7 +104,8 @@ public sealed class WaghNakhSystem
             targetPosition,
             targetForward,
             targetState,
-            reach
+            reach,
+            ledgeVantage
         );
         return eligibility.IsEligible
             ? new WaghNakhResolution(true, targetId, WaghNakhFailureReason.None)

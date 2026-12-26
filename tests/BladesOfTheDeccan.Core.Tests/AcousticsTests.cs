@@ -14,6 +14,7 @@ public sealed class AcousticsTests
         Assert.Equal(AcousticEventKind.SwordClash, AcousticEvent.SwordClash(1, Vector3.Zero).Kind);
         Assert.Equal(AcousticEventKind.ToradarGunshot, AcousticEvent.ToradarGunshot(1, Vector3.Zero).Kind);
         Assert.Equal(AcousticEventKind.TutariHorn, AcousticEvent.TutariHorn(1, Vector3.Zero).Kind);
+        Assert.Equal(AcousticEventKind.TorchExtinguished, AcousticEvent.TorchExtinguished(1, Vector3.Zero).Kind);
 
         AcousticEvent heavy = AcousticEvent.Armor(2, Vector3.Zero, ArmorWeightClass.Heavy);
         AcousticEvent light = AcousticEvent.Armor(2, Vector3.Zero, ArmorWeightClass.Light);

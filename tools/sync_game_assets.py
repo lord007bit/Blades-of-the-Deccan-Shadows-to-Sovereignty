@@ -18,6 +18,10 @@ REQUIRED_ASSETS = (
     "blockout/wave1a_blockout_smoke.glb",
     "blockout/wave2_weapons.glb",
     "blockout/wave2_courtyard_props.glb",
+    "blockout/wave3_fort_kit.glb",
+    "blockout/wave3_stealth_props.glb",
+    "textures/basalt/volcanic_rock_tiles_nor_gl_1k.jpg",
+    "sky/qwantani_night_puresky_1k.hdr",
     "fonts/NotoSansDevanagari-Regular.ttf",
     "fonts/OFL.txt",
 )
