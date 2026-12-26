@@ -38,6 +38,7 @@ public sealed class ConcentricCrowdEngine
     private readonly int _tierBCapacity;
     private readonly int _tierCCapacity;
     private int _tierACount;
+    private int _tierACountAtTickStart;
     private int _tierBCount;
     private int _tierCCount;
     private int _reserveCount;
@@ -204,6 +205,7 @@ public sealed class ConcentricCrowdEngine
         _tickCount++;
         _promotionCount = 0;
         _demotionCount = 0;
+        _tierACountAtTickStart = _tierACount;
         for (int index = 0; index < _fighters.Length; index++)
         {
             TickFighter(index, deltaSeconds);
@@ -284,7 +286,8 @@ public sealed class ConcentricCrowdEngine
     {
         UpdateTierB(ref fighter, deltaSeconds, index, distance);
         distance = Vector3.Distance(fighter.Position, FocusPosition);
-        if (distance > PromoteDistance || _tierACount >= _tierACapacity)
+        if (distance > PromoteDistance || _tierACountAtTickStart >= _tierACapacity
+            || _tierACount >= _tierACapacity)
         {
             _promotionTime[index] = 0.0f;
             return;
