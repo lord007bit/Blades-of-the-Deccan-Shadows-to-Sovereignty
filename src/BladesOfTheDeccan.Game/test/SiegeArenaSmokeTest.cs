@@ -102,6 +102,7 @@ public sealed class SiegeArenaSmokeTest : TestClass
     {
         if (arena.LastPhysicsAllocatedBytes != 0)
         {
+            Console.Error.WriteLine($"::error::Arena physics allocated {arena.LastPhysicsAllocatedBytes} B in a steady-state callback.");
             throw new InvalidOperationException(
                 $"Arena physics allocated {arena.LastPhysicsAllocatedBytes} B in a steady-state callback."
             );
