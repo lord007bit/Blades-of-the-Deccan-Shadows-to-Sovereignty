@@ -32,10 +32,10 @@ public sealed class CombatPhysicsSweep : IDisposable
     public int Query(PhysicsDirectSpaceState3D space, Vector3 center, float radius)
     {
         ArgumentNullException.ThrowIfNull(space);
-        if (_shape is null || _parameters is null || _result is null)
-        {
-            throw new ObjectDisposedException(nameof(CombatPhysicsSweep));
-        }
+        ObjectDisposedException.ThrowIf(
+            _shape is null || _parameters is null || _result is null,
+            this
+        );
 
         _shape.Radius = radius;
         _parameters.Transform = new Transform3D(Basis.Identity, center);
@@ -48,10 +48,7 @@ public sealed class CombatPhysicsSweep : IDisposable
     /// <returns>Engine-independent numeric target identifier.</returns>
     public ulong GetTargetId(int intersectionIndex)
     {
-        if (_result is null)
-        {
-            throw new ObjectDisposedException(nameof(CombatPhysicsSweep));
-        }
+        ObjectDisposedException.ThrowIf(_result is null, this);
 
         return (ulong)_result.GetColliderId(intersectionIndex);
     }

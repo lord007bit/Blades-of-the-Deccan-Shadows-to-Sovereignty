@@ -313,7 +313,7 @@ public partial class SparringCourtyardController : Node
         AddChild(ui);
     }
 
-    private Label NewLabel(string name, Vector2 position)
+    private static Label NewLabel(string name, Vector2 position)
     {
         var label = new Label
         {

@@ -152,13 +152,13 @@ public sealed class CombatStateMachineTests
         var bus = new CoreEventBus();
         CombatEvent? received = null;
         void Handler(CombatEvent value) => received = value;
-        bus.Subscribe(Handler);
+        bus.Subscribe<CombatEvent>(Handler);
         var machine = new CombatStateMachine(TestWeapon(), events: bus);
 
         Assert.True(machine.TryAttack(TestMove(CombatDirection.Right)));
         Assert.Equal(CombatEventType.AttackStarted, received?.Type);
         Assert.Equal(CombatDirection.Right, received?.Direction);
-        bus.Unsubscribe(Handler);
+        bus.Unsubscribe<CombatEvent>(Handler);
     }
 
     private static WeaponContract TestWeapon() => new(
@@ -171,7 +171,7 @@ public sealed class CombatStateMachineTests
         10.0f
     );
 
-    private static AttackMoveContract TestMove(CombatDirection direction) => new(
+    private static AttackMoveContract TestMove(CombatDirection direction) => new AttackMoveContract(
         $"test_{direction}",
         direction,
         1.0f,
