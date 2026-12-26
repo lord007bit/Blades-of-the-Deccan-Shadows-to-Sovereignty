@@ -29,8 +29,8 @@ def main() -> int:
     chunk_count = (len(lines) + CHUNK_LINES - 1) // CHUNK_LINES
     failure_indexes = [index for index, line in enumerate(lines) if FAILURE.search(line)]
     if failure_indexes:
-        first_chunk = max(0, failure_indexes[0] // CHUNK_LINES - 2)
-        last_chunk = min(chunk_count, first_chunk + MAX_CHUNKS)
+        failure_chunk = failure_indexes[0] // CHUNK_LINES
+        last_chunk = min(chunk_count, failure_chunk + 1)
         first_chunk = max(0, last_chunk - MAX_CHUNKS)
     else:
         first_chunk = max(0, chunk_count - MAX_CHUNKS)
