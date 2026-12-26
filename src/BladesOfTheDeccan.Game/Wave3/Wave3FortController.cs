@@ -220,6 +220,7 @@ public partial class Wave3FortController : Node3D
     /// <summary>Resets the active route, guards, traversal, and combat handoff.</summary>
     public void ResetRoute()
     {
+        _checkpointIndex = 0;
         if (_courtyard is not null)
         {
             _courtyard.SimulationEnabled = false;
