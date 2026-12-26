@@ -67,8 +67,56 @@ jobs:
           if (Test-Path $releaseDir) { Remove-Item -Recurse -Force $releaseDir }
           New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
           $executable = Join-Path $releaseDir ("BladesOfTheDeccan-Wave" + $env:WAVE + "-win64.exe")
-          godot --headless --path src/BladesOfTheDeccan.Game --export-release "Windows Desktop" $executable
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exportLog = Join-Path $env:GITHUB_WORKSPACE ("artifacts/godot-export-wave-" + $env:WAVE + ".log")
+          $exportErrorLog = $exportLog + ".errors"
+          $godot = Get-Command godot
+          $arguments = @(
+            '--headless'
+            '--path'
+            '"src/BladesOfTheDeccan.Game"'
+            '--export-release'
+            '"Windows Desktop"'
+            '"' + $executable + '"'
+          )
+          $processParameters = @{
+            FilePath = $godot.Source
+            ArgumentList = $arguments
+            Wait = $true
+            PassThru = $true
+            NoNewWindow = $true
+            UseShellExecute = $false
+            RedirectStandardOutput = $exportLog
+            RedirectStandardError = $exportErrorLog
+          }
+          $process = Start-Process @processParameters
+          Get-Content -Path $exportLog, $exportErrorLog -ErrorAction SilentlyContinue
+          if ($process.ExitCode -ne 0) { exit $process.ExitCode }
+          $exportText = ''
+          foreach ($logPath in @($exportLog, $exportErrorLog)) {
+            if (Test-Path $logPath) { $exportText += [System.IO.File]::ReadAllText($logPath) }
+          }
+          if ($exportText -match '(?m)^\s*(ERROR|SCRIPT ERROR):') {
+            Write-Output "::error::ERROR: Godot export reported an error; inspect $exportLog and $exportErrorLog"
+            exit 1
+          }
+          $exportEntries = @(Get-ChildItem -Path $releaseDir -Force)
+          if ($exportEntries.Count -eq 0) {
+            Write-Output "::error::ERROR: Godot export produced no files in $releaseDir"
+            exit 1
+          }
+          if (-not (Test-Path $executable -PathType Leaf)) {
+            Write-Output "::error::ERROR: Godot export did not create $executable"
+            exit 1
+          }
+          if (@(Get-ChildItem -Path $releaseDir -File -Filter '*.pck').Count -eq 0) {
+            Write-Output "::error::ERROR: Godot export did not create a root PCK in $releaseDir"
+            exit 1
+          }
+          $payloadDirectories = @(Get-ChildItem -Path $releaseDir -Directory -Force | Where-Object { $_.Name -like 'data_*_windows_x86_64' })
+          if ($payloadDirectories.Count -ne 1) {
+            Write-Output "::error::ERROR: Expected one data_*_windows_x86_64 payload directory; found $($payloadDirectories.Count)"
+            exit 1
+          }
       - name: Recursively package and verify managed/runtime payload
         shell: pwsh
         env:

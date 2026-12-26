@@ -16,6 +16,7 @@ window/stretch/mode="canvas_items"
 [dotnet]
 
 project/assembly_name="BladesOfTheDeccan.Game"
+project/solution_directory="res://../.."
 
 [rendering]
 

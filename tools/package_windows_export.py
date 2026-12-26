@@ -33,6 +33,11 @@ class ExportVerificationError(RuntimeError):
     """Raised when an export is incomplete or unsafe to package."""
 
 
+def _workflow_command_text(message: str) -> str:
+    """Escape a message for a GitHub Actions workflow command."""
+    return message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
 def _relative_files(root: Path) -> set[str]:
     return {
         path.relative_to(root).as_posix()
@@ -186,7 +191,8 @@ def main() -> int:
         else:
             payload = package_and_verify(args.export_dir, args.archive, args.unzipped_dir)
     except (ExportVerificationError, OSError, zipfile.BadZipFile) as error:
-        print(f"ERROR: {error}", file=sys.stderr)
+        message = _workflow_command_text(f"ERROR: {error}")
+        print(f"::error::{message}", file=sys.stderr)
         return 1
 
     print(f"Windows Release archive: {args.archive}")
