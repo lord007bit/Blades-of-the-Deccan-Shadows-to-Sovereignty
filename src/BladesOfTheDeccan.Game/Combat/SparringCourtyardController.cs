@@ -771,15 +771,7 @@ public partial class SparringCourtyardController : Node3D
             return;
         }
 
-        CombatResolution resolution = targetCombat.ResolveIncomingAttack(
-            _playerMove,
-            hit.Damage,
-            hit.PostureDamage
-        );
-        if (resolution.Outcome == CombatOutcome.Parried)
-        {
-            _combat.ApplyPostureDamage(resolution.AttackerPostureDamage);
-        }
+        _ = targetCombat.ResolveIncomingAttack(_playerMove, hit.Damage, hit.PostureDamage);
     }
 
     private int FindEnemy(ulong targetId)
