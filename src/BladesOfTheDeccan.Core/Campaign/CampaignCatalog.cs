@@ -5,6 +5,8 @@ using System;
 /// <summary>Data-driven ten-chapter, three-era campaign metadata catalog.</summary>
 public sealed class CampaignCatalog
 {
+    private static readonly string[] RajgadEntryRoutes = { "zunjar_machi", "bini_darwaja" };
+
     private readonly ChapterDefinition[] _chapters;
     private readonly EraDefinition[] _eras;
 
@@ -86,7 +88,7 @@ public sealed class CampaignCatalog
         };
         ChapterDefinition[] chapters =
         {
-            new("ch01_torna_rajgad", 1, "era1_foundations", "Torna & Rajgad", new[] { "zunjar_machi", "bini_darwaja" }, true, false),
+            new("ch01_torna_rajgad", 1, "era1_foundations", "Torna & Rajgad", RajgadEntryRoutes, true, false),
             new("ch02_javali", 2, "era1_foundations", "Javali", Array.Empty<string>()),
             new("ch03_pratapgad", 3, "era1_foundations", "Pratapgad", Array.Empty<string>()),
             new("ch04_panhala", 4, "era1_foundations", "Panhala", Array.Empty<string>()),

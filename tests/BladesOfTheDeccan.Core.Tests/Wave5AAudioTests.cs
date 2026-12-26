@@ -12,9 +12,11 @@ public sealed class Wave5AAudioTests
         var soundscape = new SoundscapeStateMachine();
         Assert.Equal(SoundscapeState.CampAmbience, soundscape.State);
         soundscape.TransitionTo(SoundscapeState.StealthTension);
-        soundscape.Tick(1.0f);
+        soundscape.Tick(0.1f);
         Assert.Equal(SoundscapeState.StealthTension, soundscape.State);
         Assert.True(soundscape.Intensity > 0.25f && soundscape.Intensity < 0.45f);
+        soundscape.Tick(1.0f);
+        Assert.Equal(0.45f, soundscape.Intensity, 3);
         soundscape.TransitionTo(SoundscapeState.Skirmish);
         soundscape.TransitionTo(SoundscapeState.SiegeRally);
         soundscape.Tick(2.0f);

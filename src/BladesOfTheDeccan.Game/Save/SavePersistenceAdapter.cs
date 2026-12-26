@@ -112,11 +112,7 @@ public sealed class SavePersistenceAdapter
 
         using (file)
         {
-            if (!file.StoreString(json))
-            {
-                return false;
-            }
-
+            file.StoreString(json);
             file.Flush();
         }
 

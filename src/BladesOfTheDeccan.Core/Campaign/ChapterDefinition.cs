@@ -29,10 +29,7 @@ public sealed record ChapterDefinition
             throw new ArgumentException("A chapter id is required.", nameof(id));
         }
 
-        if (chapterNumber < 1)
-        {
-            throw new ArgumentOutOfRangeException(nameof(chapterNumber));
-        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(chapterNumber, 1, nameof(chapterNumber));
 
         Id = id;
         ChapterNumber = chapterNumber;

@@ -120,6 +120,22 @@ public sealed class CampaignSaveData
             return Array.Empty<ReplayMedalRecord>();
         }
 
+        int validCount = 0;
+        for (int index = 0; index < values.Length; index++)
+        {
+            ReplayMedalRecord? value = values[index];
+            if (value is not null && !string.IsNullOrWhiteSpace(value.MissionId) && Enum.IsDefined(value.Medal))
+            {
+                values[validCount++] = value;
+            }
+        }
+
+        Array.Resize(ref values, validCount);
+        if (validCount == 0)
+        {
+            return Array.Empty<ReplayMedalRecord>();
+        }
+
         Array.Sort(values, static (left, right) =>
         {
             int result = string.CompareOrdinal(left.MissionId, right.MissionId);
@@ -128,12 +144,7 @@ public sealed class CampaignSaveData
         int count = 0;
         for (int index = 0; index < values.Length; index++)
         {
-            ReplayMedalRecord? value = values[index];
-            if (value is null || string.IsNullOrWhiteSpace(value.MissionId) || !Enum.IsDefined(value.Medal))
-            {
-                continue;
-            }
-
+            ReplayMedalRecord value = values[index];
             if (count > 0
                 && string.Equals(values[count - 1].MissionId, value.MissionId, StringComparison.Ordinal)
                 && values[count - 1].Medal == value.Medal)
@@ -155,6 +166,22 @@ public sealed class CampaignSaveData
             return Array.Empty<CodexProgressEntry>();
         }
 
+        int validCount = 0;
+        for (int index = 0; index < values.Length; index++)
+        {
+            CodexProgressEntry? value = values[index];
+            if (value is not null && !string.IsNullOrWhiteSpace(value.EntryId))
+            {
+                values[validCount++] = value;
+            }
+        }
+
+        Array.Resize(ref values, validCount);
+        if (validCount == 0)
+        {
+            return Array.Empty<CodexProgressEntry>();
+        }
+
         Array.Sort(values, static (left, right) =>
         {
             int result = string.CompareOrdinal(left.EntryId, right.EntryId);
@@ -169,12 +196,7 @@ public sealed class CampaignSaveData
         int count = 0;
         for (int index = 0; index < values.Length; index++)
         {
-            CodexProgressEntry? value = values[index];
-            if (value is null || string.IsNullOrWhiteSpace(value.EntryId))
-            {
-                continue;
-            }
-
+            CodexProgressEntry value = values[index];
             if (count > 0 && string.Equals(values[count - 1].EntryId, value.EntryId, StringComparison.Ordinal))
             {
                 continue;

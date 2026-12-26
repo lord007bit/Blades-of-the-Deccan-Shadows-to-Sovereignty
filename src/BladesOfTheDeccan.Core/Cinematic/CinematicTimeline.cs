@@ -85,8 +85,8 @@ public sealed class CinematicTimeline
         return new CinematicFrame(
             Vector3.Lerp(shot.CameraStart, shot.CameraEnd, amount),
             Vector3.Lerp(shot.LookAtStart, shot.LookAtEnd, amount),
-            MathF.Lerp(shot.DepthOfFieldStart, shot.DepthOfFieldEnd, amount),
-            MathF.Lerp(shot.LetterboxStart, shot.LetterboxEnd, amount),
+            shot.DepthOfFieldStart + ((shot.DepthOfFieldEnd - shot.DepthOfFieldStart) * amount),
+            shot.LetterboxStart + ((shot.LetterboxEnd - shot.LetterboxStart) * amount),
             shotIndex,
             time >= Duration
         );
