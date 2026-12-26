@@ -242,7 +242,7 @@ public sealed class SiegeArenaSceneBuilder : IDisposable
         _renderers[ArchetypeCount] = renderer;
     }
 
-    private Mesh LoadCombinedArchetypeMesh(string slug)
+    private ArrayMesh LoadCombinedArchetypeMesh(string slug)
     {
         PackedScene scene = GD.Load<PackedScene>($"res://assets/blockout/wave4a_{slug}.glb")
             ?? throw new InvalidOperationException($"Unable to load Wave 4A archetype: {slug}");

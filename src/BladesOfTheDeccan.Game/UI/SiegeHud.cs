@@ -144,20 +144,25 @@ public partial class SiegeHud : CanvasLayer
 
     private void UpdateText()
     {
-        if (_commandLabel is null)
+        Label? commandLabel = _commandLabel;
+        Label? squadLabel = _squadLabel;
+        Label? tierLabel = _tierLabel;
+        Label? orderLabel = _orderLabel;
+        Label? controlsLabel = _controlsLabel;
+        if (commandLabel is null || squadLabel is null || tierLabel is null || orderLabel is null || controlsLabel is null)
         {
             return;
         }
 
-        _commandLabel.Text = "ACTIVE COMMAND  " + _squad.Command.ToString().ToUpperInvariant()
-            + ( _squad.HoldFire ? "  |  HOLD FIRE" : string.Empty);
-        _squadLabel.Text = $"SQUAD  4 Mavla  |  HP {(_player.Health).ToString("0", CultureInfo.InvariantCulture)}"
+        commandLabel.Text = "ACTIVE COMMAND  " + _squad.Command.ToString().ToUpperInvariant()
+            + (_squad.HoldFire ? "  |  HOLD FIRE" : string.Empty);
+        squadLabel.Text = $"SQUAD  4 Mavla  |  HP {(_player.Health).ToString("0", CultureInfo.InvariantCulture)}"
             + $"  |  weapon {(_weaponIndex + 1)}/4  |  attack tokens {_tokenCount}";
-        _tierLabel.Text = $"TIERS  A={_crowd.TierACount}/20  B={_crowd.TierBCount}  C={_crowd.TierCCount}"
+        tierLabel.Text = $"TIERS  A={_crowd.TierACount}/20  B={_crowd.TierBCount}  C={_crowd.TierCCount}"
             + $"  |  reserve={_crowd.ReserveCount}  |  promotions={_crowd.TierAPromotions} demotions={_crowd.TierADemotions}";
-        _orderLabel.Text = $"ORDER  anchor=({_squad.Anchor.X:0},{_squad.Anchor.Z:0})"
+        orderLabel.Text = $"ORDER  anchor=({_squad.Anchor.X:0},{_squad.Anchor.Z:0})"
             + $"  zone=({_squad.TargetZone.X:0},{_squad.TargetZone.Z:0})  salvos={_squad.SalvoCount}";
-        _controlsLabel.Text = ControlsReferenceText;
+        controlsLabel.Text = ControlsReferenceText;
     }
 
     private const string ControlsReferenceText =
