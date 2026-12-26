@@ -16,6 +16,7 @@ public sealed class CombatDataSmokeTest : TestClass
     [Test]
     public void RequestedWeaponResourcesMapToCoreContracts()
     {
+        string testSceneName = TestScene.Name;
         string[] paths =
         {
             "res://Data/Resources/weapon_talwar_dhaal.tres",
@@ -29,7 +30,7 @@ public sealed class CombatDataSmokeTest : TestClass
             WeaponData? resource = GD.Load<WeaponData>(paths[index]);
             if (resource is null)
             {
-                throw new InvalidOperationException($"Missing weapon resource {paths[index]}.");
+                throw new InvalidOperationException($"Missing weapon resource {paths[index]} in {testSceneName}.");
             }
 
             WeaponContract contract = DataResourceMapper.ToContract(resource);

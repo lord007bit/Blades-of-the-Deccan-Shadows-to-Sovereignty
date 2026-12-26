@@ -47,6 +47,7 @@ public sealed class CombatPhysicsSweepTest : TestClass
     [Test]
     public void RemappingGamepadPreservesKeyboardAndMouseBindings()
     {
+        string testSceneName = TestScene.Name;
         CombatInputMap.Reset();
         try
         {
@@ -68,7 +69,7 @@ public sealed class CombatPhysicsSweepTest : TestClass
 
             if (!keyboard || !mouse || !remapped)
             {
-                throw new InvalidOperationException("Gamepad remap discarded another input device.");
+                throw new InvalidOperationException($"Gamepad remap discarded another input device in {testSceneName}.");
             }
         }
         finally
