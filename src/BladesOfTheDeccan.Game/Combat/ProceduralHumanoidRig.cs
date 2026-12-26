@@ -156,7 +156,7 @@ public partial class ProceduralHumanoidRig : Node3D
             throw new InvalidOperationException("IK requires a skeleton and weapon tip.");
         }
 
-        Node? ik = ClassDB.Instantiate("TwoBoneIK3D") as Node;
+        Node? ik = ClassDB.Instantiate("TwoBoneIK3D").AsGodotObject() as Node;
         if (ik is null)
         {
             throw new InvalidOperationException("Godot 4.8 TwoBoneIK3D is unavailable.");
@@ -199,9 +199,9 @@ public partial class ProceduralHumanoidRig : Node3D
         AddChild(_animationTree);
     }
 
-    private Animation BuildIdleAnimation()
+    private static Animation BuildIdleAnimation()
     {
-        var animation = new Animation { Length = 1.0f, LoopMode = Animation.LoopMode.Loop };
+        var animation = new Animation { Length = 1.0f, LoopMode = Animation.LoopModeEnum.Loop };
         AddRotationTrack(animation, "VisualPivot/RightArm:rotation", 0.0f, 0.10f);
         AddRotationTrack(animation, "VisualPivot/LeftArm:rotation", 0.0f, -0.10f);
         return animation;
@@ -209,7 +209,7 @@ public partial class ProceduralHumanoidRig : Node3D
 
     private Animation BuildSlashAnimation()
     {
-        var animation = new Animation { Length = 0.45f, LoopMode = Animation.LoopMode.None };
+        var animation = new Animation { Length = 0.45f, LoopMode = Animation.LoopModeEnum.None };
         AddRotationTrack(animation, "VisualPivot/RightArm:rotation", -0.85f, 0.75f);
         AddRotationTrack(animation, "VisualPivot/LeftArm:rotation", 0.20f, -0.35f);
         if (_weaponMesh is not null)
@@ -230,7 +230,7 @@ public partial class ProceduralHumanoidRig : Node3D
 
     private void BuildTrail()
     {
-        _trail = ClassDB.Instantiate("Trail3D") as Node3D;
+        _trail = ClassDB.Instantiate("Trail3D").AsGodotObject() as Node3D;
         if (_trail is null)
         {
             throw new InvalidOperationException("Godot 4.8 Trail3D is unavailable.");

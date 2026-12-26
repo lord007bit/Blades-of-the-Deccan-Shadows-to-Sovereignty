@@ -108,7 +108,7 @@ public partial class CombatHud : Control
     private void DrawBar(Rect2 bounds, float value, Color color)
     {
         DrawRect(bounds, new Color(0.03f, 0.03f, 0.04f, 0.85f), true);
-        float clamped = MathF.Clamp(value, 0.0f, 1.0f);
+        float clamped = Math.Clamp(value, 0.0f, 1.0f);
         if (clamped > 0.0f)
         {
             DrawRect(new Rect2(bounds.Position, new Vector2(bounds.Size.X * clamped, bounds.Size.Y)), color, true);
