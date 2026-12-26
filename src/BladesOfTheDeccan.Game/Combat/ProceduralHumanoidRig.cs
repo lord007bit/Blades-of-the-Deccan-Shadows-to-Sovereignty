@@ -14,9 +14,9 @@ public partial class ProceduralHumanoidRig : Node3D
     private AnimationTree? _animationTree;
     private AnimationNodeStateMachinePlayback? _playback;
     private Node3D? _trail;
-    private StringName _idleState;
-    private StringName _slashState;
-    private StringName _emittingProperty;
+    private StringName _idleState = "idle";
+    private StringName _slashState = "slash";
+    private StringName _emittingProperty = "emitting";
     private bool _playbackCaptured;
     private bool _attackVisualActive;
     private bool _trailEmitting;
@@ -38,9 +38,6 @@ public partial class ProceduralHumanoidRig : Node3D
 
     public override void _Ready()
     {
-        _idleState = "idle";
-        _slashState = "slash";
-        _emittingProperty = "emitting";
         BuildVisual();
         BuildSkeleton();
         BuildAnimation();
